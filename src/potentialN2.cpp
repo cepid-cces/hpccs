@@ -23,6 +23,11 @@
 double dljpotN2(const double x, const double y, const double z, double *fx, double *fy, double *fz){
 
 	//     Subroutine to calculate L-J + ion-dipole potential.
+//     The N2 potential is calculated for 3 orientations (along x, y and z) and combined with
+//     Boltzmann weights w_i = exp(-V_i/kT) / sum exp(-V_j/kT). Item 1.9: with n2model = 0
+//     (MOBCAL) V = sum w_i V_i, but the force -sum w_i grad V_i misses the term sum V_i grad w_i,
+//     so it is not the gradient of V. With n2model = 1 or 2, V = -kT ln[(1/3) sum exp(-V_i/kT)]
+//     (the 1/3 makes V -> 0 far from the molecule), whose exact gradient is sum w_i grad V_i: force and potential are consistent.
 
 		double rx, ry, rz, e00, qpol, pot;
 		double xc, yc, zc, dpolx, dpoly, dpolz;
@@ -42,7 +47,7 @@ double dljpotN2(const double x, const double y, const double z, double *fx, doub
 	//     Every data from B3LYP//aug-cc-pVDZ
 	      bond = 1.0976e-10;
 	      Ptfn = 0.0;
-	      xkT = 500.0 * xk;
+	      xkT = n2xkT;      // 500 K (MOBCAL) or k*T, see n2model (item 1.9)
 	      pc = -0.4825;
 	      pc_center = -(pc);
 	      dipolzz = 1.710e-30 / (2.0 * 4.0 * pi * xeo);
@@ -148,6 +153,8 @@ double dljpotN2(const double x, const double y, const double z, double *fx, doub
 	    	  weight = exp(-temp_pot/xkT)/Ptfn;
 			  pot += weight * pot_mol[isamp];
 	      }
+	      // item 1.9: consistent potential whose gradient is the force used (n2model 1 and 2)
+	      if (n2model != 0) pot = pot_min - xkT * log(Ptfn / 3.0);   // /3: V -> 0 far from the molecule
 
 	      return pot;
 }
@@ -175,7 +182,7 @@ double dljpotN2(const double x, const double y, const double z){
 //     Every data from B3LYP//aug-cc-pVDZ
       bond = 1.0976e-10;
       Ptfn = 0.0;
-      xkT = 500.0 * xk;
+      xkT = n2xkT;      // 500 K (MOBCAL) or k*T, see n2model (item 1.9)
       pc = -0.4825;
       pc_center = -(pc);
       dipolzz = 1.710e-30 / (2.0 * 4.0 * pi * xeo);
@@ -282,6 +289,8 @@ double dljpotN2(const double x, const double y, const double z){
     	  weight = exp(-temp_pot/xkT)/Ptfn;
 		  pot += weight * pot_mol[isamp];
       }
+      // item 1.9: consistent potential whose gradient is the force used (n2model 1 and 2)
+      if (n2model != 0) pot = pot_min - xkT * log(Ptfn / 3.0);   // /3: V -> 0 far from the molecule
 
       return pot;
 }
@@ -312,7 +321,7 @@ void dljpotN2(const double x, const double y, const double z, double *pot, doubl
       *dmax = 2.0 * romax;
       bond = 1.0976e-10;
       Ptfn = 0.0;
-      xkT = 500.0 * xk;
+      xkT = n2xkT;      // 500 K (MOBCAL) or k*T, see n2model (item 1.9)
       pc = -0.4825;
       pc_center = -(pc);
       dipolzz = 1.710e-30 / (2.0 * 4.0 * pi * xeo);
@@ -466,6 +475,8 @@ void dljpotN2(const double x, const double y, const double z, double *pot, doubl
     	  i_dpoty += weight * dpoty_mol[isamp];
     	  i_dpotz += weight * dpotz_mol[isamp];
       }
+      // item 1.9: -kT ln[(1/3) sum exp(-V_i/kT)] has exactly the gradient sum w_i grad V_i computed above
+      if (n2model != 0) i_pot = pot_min - xkT * log(Ptfn / 3.0);   // /3: V -> 0 far from the molecule
 
       *pot = i_pot;
       *dpotx = i_dpotx;
@@ -499,7 +510,7 @@ void dljpotN2(const double x, const double y, const double z, double *pot,double
       *dmax = 2.0 * romax;
       bond = 1.0976e-10;
       Ptfn = 0.0;
-      xkT = 500.0 * xk;
+      xkT = n2xkT;      // 500 K (MOBCAL) or k*T, see n2model (item 1.9)
       pc = -0.4825;
       pc_center = -(pc);
       dipolzz = 1.710e-30 / (2.0 * 4.0 * pi * xeo);
@@ -654,6 +665,8 @@ void dljpotN2(const double x, const double y, const double z, double *pot,double
     	  i_dpoty += weight * dpoty_mol[isamp];
     	  i_dpotz += weight * dpotz_mol[isamp];
       }
+      // item 1.9: -kT ln[(1/3) sum exp(-V_i/kT)] has exactly the gradient sum w_i grad V_i computed above
+      if (n2model != 0) i_pot = pot_min - xkT * log(Ptfn / 3.0);   // /3: V -> 0 far from the molecule
 
       *pot = i_pot;
       *dpotx = i_dpotx;

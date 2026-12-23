@@ -131,7 +131,9 @@ int main (int argc, char **argv){
   		 myfile << "coordinate set = " << i << "\n";
   		 myfile << "Parameters: itn = " << itn << ", inp = " << inp << ", imp = " << imp
   		        << ", temperature = " << fixed << setprecision(2) << temperature << " K, gas = "
-  		        << (gas == 1 ? "He" : "N2") << " (m1 = " << setprecision(4) << m1 << " u)" << "\n";
+  		        << (gas == 1 ? "He" : "N2") << " (m1 = " << setprecision(4) << m1 << " u)";
+  		 if (gas == 2) myfile << ", N2 model = " << n2model << " (kT = " << setprecision(2) << n2xkT / xk << " K)";
+  		 myfile << "\n";
   		 myfile.unsetf(ios::floatfield); myfile << setprecision(6);
   		 myfile << "Average (second order) TM mobility = " << "\t" << scientific << mob << "\n";
   		 myfile << "Inverse average (second order) # TM mobility = " << "\t" << scientific << 1.0/mob << "\n";

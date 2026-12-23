@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <headers/fhandler.hpp>
 #include <headers/atomMLJ.hpp>
+#include <headers/constants.hpp>
 #include <headers/globals.hpp>
 #include <headers/molecule.hpp>
 #include <cmath>
@@ -197,6 +198,8 @@ static bool parseDoubleStrict(const std::string &s, double &value){
  * not start with '#', with the fields separated by tabs or spaces:
  *
  *   1 conformations  2 itn  3 inp  4 imp  5 ipr  6 temperature (K)  7 gas (1 = He, 2 = N2)
+ *   8 N2 model (optional, item 1.9): 0 = MOBCAL (default), 1 = consistent potential with
+ *     kT = 500 K, 2 = consistent potential with kT = k * temperature. Only used with gas 2.
  *
  * Defaults documented in the README, applied when a field is missing or below 1:
  *   conformations 1, itn 10, inp 20, imp 500; ipr 1000 if missing or negative (0 is valid);
@@ -284,8 +287,25 @@ bool readConfig(const char *path, int &numberOfConformations){
 		for (size_t k = 0; k < defaults.size(); k++) cout << (k ? ", " : " ") << defaults[k];
 		cout << "\n";
 	}
-	if (tok.size() > 7)
-		cerr << "Warning: " << path << " line " << paramLine << " has " << tok.size() << " fields; only the first 7 are used\n";
+	// field 8 (optional): N2 orientation model, item 1.9
+	n2model = 0;
+	if (tok.size() > 7){
+		if (!parseIntStrict(tok[7], n2model) || n2model < 0 || n2model > 2){
+			cerr << "Error: " << path << " line " << paramLine << ": field 8 (N2 model) must be 0, 1 or 2, got \"" << tok[7] << "\"\n";
+			return false;
+		}
+		if (gas != 2 && n2model != 0)
+			cerr << "Warning: field 8 (N2 model) = " << n2model << " is ignored with gas = " << gas << "\n";
+	}
+	n2xkT = ((n2model == 2) ? temperature : 500.0) * xk;
+	if (gas == 2){
+		static const char *n2names[3] = {"0 (MOBCAL: weighted average of the 3 orientations, kT = 500 K)",
+		                                 "1 (consistent potential -kT ln[(1/3) sum exp(-V/kT)], kT = 500 K)",
+		                                 "2 (consistent potential -kT ln[(1/3) sum exp(-V/kT)], kT = k*T)"};
+		cout << "N2 model = " << n2names[n2model] << "\n";
+	}
+	if (tok.size() > 8)
+		cerr << "Warning: " << path << " line " << paramLine << " has " << tok.size() << " fields; only the first 8 are used\n";
 	if (extraLines)
 		cerr << "Warning: " << path << ": " << extraLines << " more non-empty line(s) after line " << paramLine << " ignored\n";
 	if (numberOfConformations > 1)

@@ -67,6 +67,15 @@ extern int ipr;
 //Which gas 1 for Helium, 2 - For Nitrogen, 3 - for CO2
 extern  int gas;
 
+// Item 1.9: how the 3 N2 orientations are combined (config.in field 8, optional).
+//   0 = MOBCAL (default): V = sum w_i V_i, force -sum w_i grad V_i, kT = 500 K
+//   1 = consistent: V = -kT ln[(1/3) sum exp(-V_i/kT)], whose exact gradient is the force above; kT = 500 K
+//   2 = consistent, with kT = k * temperature from config.in
+extern int n2model;
+
+// kT (J) used in the Boltzmann weights of the N2 orientations
+extern double n2xkT;
+
 // Constant for ion-induced dipole potential
 // Mass of helium atom = 4.0026d0
 // Polarizability of helium = 0.204956d-30 m3
