@@ -15,126 +15,64 @@
 #include <headers/globals.hpp>
 #include <cmath>
 
-void rotate(double rnt, double rnp, double rng, double *fx, double *fy, double *fz){
+/*
+ * Rotation of the molecule by 3 successive turns (Euler angles, z-x-z convention):
+ *   1. about z by theta:            (x, y) -> (x cos t - y sin t, x sin t + y cos t)
+ *   2. in the (z, y) plane by phi:  (z, y) -> (z cos p - y sin p, z sin p + y cos p)
+ *   3. about z by gamma:            (x, y) -> (x cos g - y sin g, x sin g + y cos g)
+ *
+ * Item P3-A: the original code did each turn by converting every atom to polar coordinates and
+ * back (3 sqrt, 3 acos, 3 cos and 3 sin per atom). The rotation is the same for every atom, so
+ * the 3x3 matrix is built once (by turning the unit vectors of the axes) and each atom costs 9
+ * multiplications. The result is the same up to rounding (the matrix is more accurate: acos
+ * loses precision near +-1).
+ */
 
-//  Rotates the cluster/molecule.
-    double ogamma = 0.0, ophi = 0.0, otheta = 0.0, ntheta = 0.0, ngamma = 0.0, nphi = 0.0, rxy, rtheta, rphi, rgamma;
-    unsigned int iatom;
+namespace {
 
-	rtheta = rnt * 2.0 * pi;
-	rphi = asin((rnp * 2.0)-1.0) + (pi/2.0);
-	rgamma = rng * 2.0 * pi;
-
-	#if defined(__INTEL_COMPILER)
-    #pragma vector aligned
-	#endif
-    for (iatom = 0; iatom < numberOfAtoms; iatom++){
-
-    	rxy = sqrt((molecule->ox[iatom] * molecule->ox[iatom]) + (molecule->oy[iatom] * molecule->oy[iatom]));
-        if(rxy == 0.0) {
-        	fx[iatom] = cos(ntheta) * rxy;
-        	fy[iatom] = sin(ntheta) * rxy;
-        } else {
-            otheta = acos(molecule->ox[iatom] / rxy);
-            if(molecule->oy[iatom] < 0.0){
-                otheta = (2.0 * pi) - otheta;
-            }
-            ntheta = otheta + rtheta;
-            fx[iatom] = cos(ntheta) * rxy;
-            fy[iatom] = sin(ntheta) * rxy;
-        }
-
-        rxy = sqrt((molecule->oz[iatom] * molecule->oz[iatom]) + (fy[iatom] * fy[iatom]));
-        if(rxy == 0.0){
-        	 fz[iatom] = cos(nphi) * rxy;
-        	 fy[iatom] = sin(nphi) * rxy;
-        }else {
-           ophi = acos(molecule->oz[iatom] / rxy);
-           if(fy[iatom] < 0.0){
-              ophi=(2.0 * pi) - ophi;
-           }
-            nphi = ophi + rphi;
-            fz[iatom] = cos(nphi) * rxy;
-            fy[iatom] = sin(nphi) * rxy;
-        }
-
-        rxy = sqrt((fx[iatom] *  fx[iatom]) + (fy[iatom] *  fy[iatom]));
-        if(rxy == 0.0){
-          fx[iatom] = cos(ngamma) * rxy;
-          fy[iatom] = sin(ngamma) * rxy;
-        } else {
-           ogamma = acos(fx[iatom] / rxy);
-           if(fy[iatom] < 0.0){
-               ogamma = (2.0 * pi) - ogamma;
-    	   }
-           ngamma = ogamma + rgamma;
-           fx[iatom] = cos(ngamma) * rxy;
-           fy[iatom] = sin(ngamma) * rxy;
-        }
-    }
+// The 3 turns applied to one point
+inline void turn(double ct, double st, double cp, double sp, double cg, double sg,
+                 double &x, double &y, double &z){
+	const double x1 = ct * x - st * y, y1 = st * x + ct * y;     // about z by theta
+	const double z2 = cp * z - sp * y1, y2 = sp * z + cp * y1;   // in the (z, y) plane by phi
+	x = cg * x1 - sg * y2;                                       // about z by gamma
+	y = sg * x1 + cg * y2;
+	z = z2;
 }
 
+// Rotates ox, oy, oz into fx, fy, fz
+void rotateMatrix(double th, double ph, double ga, const double *ox, const double *oy, const double *oz,
+                  double *fx, double *fy, double *fz){
+	const double ct = cos(th), st = sin(th), cp = cos(ph), sp = sin(ph), cg = cos(ga), sg = sin(ga);
+	// columns of the matrix: images of the unit vectors
+	double m[3][3];
+	for (int c = 0; c < 3; c++){
+		double x = (c == 0), y = (c == 1), z = (c == 2);
+		turn(ct, st, cp, sp, cg, sg, x, y, z);
+		m[0][c] = x; m[1][c] = y; m[2][c] = z;
+	}
+	for (unsigned int iatom = 0; iatom < numberOfAtoms; iatom++){
+		const double x = ox[iatom], y = oy[iatom], z = oz[iatom];
+		fx[iatom] = m[0][0] * x + m[0][1] * y + m[0][2] * z;
+		fy[iatom] = m[1][0] * x + m[1][1] * y + m[1][2] * z;
+		fz[iatom] = m[2][0] * x + m[2][1] * y + m[2][2] * z;
+	}
+}
 
+} // namespace
+
+// Random orientation of a Monte Carlo trajectory (rnt, rnp, rng uniform in [0, 1)).
+// phi = asin(2 rnp - 1) + pi/2 gives orientations uniformly distributed on the sphere.
+void rotate(double rnt, double rnp, double rng, double *fx, double *fy, double *fz){
+	const double rtheta = rnt * 2.0 * pi;
+	const double rphi = asin((rnp * 2.0) - 1.0) + (pi / 2.0);
+	const double rgamma = rng * 2.0 * pi;
+	rotateMatrix(rtheta, rphi, rgamma, molecule->ox, molecule->oy, molecule->oz, fx, fy, fz);
+}
+
+// Rotation by the global angles theta, phi and agamma into molecule->fx, fy, fz
+// (used to orient the molecule along the x axis in mobil2)
 void rotate(){
-
-//  Rotates the cluster/molecule.
-    double ogamma, ophi, otheta, ntheta, ngamma, nphi, rxy;
-    double rnt, rnp, rng;
-    unsigned int iatom;
-
-    ophi = 0.0;
-    nphi = 0.0;
-    ngamma = 0.0;
-    ntheta = 0.0;
-
-	#if defined(__INTEL_COMPILER)
-    #pragma vector aligned
-	#endif
-    for (iatom = 0; iatom < numberOfAtoms; iatom++){
-
-    	rxy = sqrt((molecule->ox[iatom] * molecule->ox[iatom]) + (molecule->oy[iatom] * molecule->oy[iatom]));
-
-        if(rxy == 0.0) {
-        	molecule->fx[iatom] = cos(ntheta) * rxy;
-        	molecule->fy[iatom] = sin(ntheta) * rxy;
-        } else {
-            otheta = acos(molecule->ox[iatom] / rxy);
-            if(molecule->oy[iatom] < 0.0){
-                otheta = (2.0 * pi) - otheta;
-            }
-            ntheta = otheta + theta;
-            molecule->fx[iatom] = cos(ntheta) * rxy;
-            molecule->fy[iatom] = sin(ntheta) * rxy;
-        }
-
-        rxy = sqrt((molecule->oz[iatom] * molecule->oz[iatom]) + (molecule->fy[iatom] * molecule->fy[iatom]));
-
-        if(rxy == 0.0){
-        	molecule->fz[iatom] = cos(nphi) * rxy;
-        	molecule->fy[iatom] = sin(nphi) * rxy;
-        }else {
-           ophi = acos(molecule->oz[iatom] / rxy);
-           if(molecule->fy[iatom] < 0.0){
-              ophi=(2.0 * pi) - ophi;
-           }
-            nphi = ophi + phi;
-            molecule->fz[iatom] = (cos(nphi) * rxy);
-            molecule->fy[iatom] = (sin(nphi) * rxy);
-        }
-
-        rxy = sqrt((molecule->fx[iatom] * molecule->fx[iatom]) + (molecule->fy[iatom] * molecule->fy[iatom]));
-
-        if(rxy == 0.0){
-          molecule->fx[iatom] = (cos(ngamma) * rxy);
-          molecule->fy[iatom] = (sin(ngamma) * rxy);
-        } else {
-           ogamma = acos(molecule->fx[iatom] / rxy);
-           if(molecule->fy[iatom] < 0.0){
-               ogamma = (2.0 * pi) - ogamma;
-    	   }
-           ngamma = ogamma + agamma;
-           molecule->fx[iatom] = (cos(ngamma) * rxy);
-           molecule->fy[iatom] = (sin(ngamma) * rxy);
-        }
-    }
+	rotateMatrix(theta, phi, agamma, molecule->ox, molecule->oy, molecule->oz,
+	             molecule->fx, molecule->fy, molecule->fz);
 }
