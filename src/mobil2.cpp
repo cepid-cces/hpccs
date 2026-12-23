@@ -21,6 +21,8 @@
 #include <iostream>
 #include <omp.h>
 #include <cmath>
+#include <vector>
+#include <algorithm>
 #if defined(__INTEL_COMPILER)
 #include <aligned_new>
 #else
@@ -41,7 +43,6 @@ int mobil2(){
     double f, dgst, dbst22, gst2, gstt, hold, hold1, hold2;
     int i,ihold, irn, ig, im, ic, ibst;
     unsigned int iatom, total;
-    double cosx[2500] __attribute__((aligned(16)));
     double top,dt1,dt2,e0, qerqw;
     double *v_vec __attribute__((aligned(16)));
     double *temp_vec __attribute__((aligned(16)));
@@ -174,8 +175,18 @@ int mobil2(){
     dbst2 = 1.0;
     dbst22 = dbst2 / 10.0;
 
+    // item 1.8: table of 1 - cos(deflection) indexed by ibst, with b = ro * sqrt(ibst * dbst2).
+    // Its size is at least 2500 (b up to 50 ro, the MOBCAL value) and large enough for
+    // b up to 3 (rmax + romax), so that large, highly charged ions do not run out of room.
+    // The index is checked BEFORE each write (the old code wrote cosx[2500], one past the end).
+    const double bLimit = fmax(sqrt(2500.0 * dbst2) * ro, 3.0 * (rmax + romax));
+    const int maxbst = std::max(2500, (int)ceil((bLimit / ro) * (bLimit / ro) / dbst2));
+    std::vector<double> cosx(maxbst, 0.0);
 
-	if (gas == 2){
+    // same search for both gases (the two copies of this loop were identical)
+    double (*scatter)(const double, const double) = gsangHe;
+    if (gas == 2) scatter = gsangN2;
+
 	for (ig = inp -1; ig >= 0; --ig){
 		gst2 = pgst[ig] * pgst[ig];
 		v = sqrt((gst2 * eo) /(0.5 * mu));
@@ -185,9 +196,17 @@ int mobil2(){
 
 		while(true){
 			while(true){
+				if (ibst >= maxbst){
+					cerr << "Error: b2max search did not converge for velocity point " << (ig + 1)
+					     << " of " << inp << ": the gas is still deflected at b = "
+					     << ro * sqrt(dbst2 * (maxbst - 1)) * 1.0e10 << " A (limit of " << maxbst
+					     << " points; largest distance of an atom from the center of mass = "
+					     << rmax * 1.0e10 << " A)\n";
+					return 1;
+				}
 				bst2 = dbst2 * float(ibst);
 				b = ro * sqrt(bst2);
-				ang = gsangN2(v,b);
+				ang = scatter(v,b);
 				cosx[ibst] = 1.0 - cos(ang);
 				if(ibst < 5){
 				   ibst++;
@@ -201,59 +220,15 @@ int mobil2(){
 					do {
 						b2max[ig] += dbst22;
 						b = ro * sqrt(b2max[ig]);
-						ang = gsangN2(v,b);
+						ang = scatter(v,b);
 					}while (1.0 - cos(ang) > cmin);
 
 					break;
 				}else{
-					ibst++;
-					if(ibst > 2500) {
-						cout << "ibst greater than 500" << "\n";
-						return 1;
-					}
+					ibst++;      // checked at the top of the inner loop
 				}
 			}
 		}
-	}else{
-	   for (ig = inp -1; ig >= 0; --ig){
-				gst2 = pgst[ig] * pgst[ig];
-				v = sqrt((gst2 * eo) /(0.5 * mu));
-				ibst = int(rmaxx / ro) - 6;
-				if(ig < inp - 1) ibst = int(b2max[ig + 1] / dbst2) - 6;
-				if(ibst < 0) ibst = 0;
-
-				while(true){
-					while(true){
-						bst2 = dbst2 * float(ibst);
-						b = ro * sqrt(bst2);
-						ang = gsangHe(v,b);
-						cosx[ibst] = 1.0 - cos(ang);
-						if(ibst < 5){
-						   ibst++;
-						}else{break;}
-					}
-
-					if(cosx[ibst] < cmin && cosx[ibst-1] < cmin &&
-						cosx[ibst-2] < cmin && cosx[ibst-3] < cmin &&
-						cosx[ibst-4] < cmin){
-							b2max[ig] = float(ibst-5) * dbst2;
-							do {
-								b2max[ig] += dbst22;
-								b = ro * sqrt(b2max[ig]);
-								ang = gsangHe(v,b);
-							}while (1.0 - cos(ang) > cmin);
-
-							break;
-						}else{
-							ibst++;
-							if(ibst > 2500) {
-								cout << "ibst greater than 500" << "\n";
-								return 1;
-							}
-						}
-					}
-				}
-			}
 
 
 /*
