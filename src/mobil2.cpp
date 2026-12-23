@@ -50,6 +50,7 @@ int mobil2(){
     double *temp1_vec2 __attribute__((aligned(16)));
     double *b_vec __attribute__((aligned(16)));
     double *b2max_vec __attribute__((aligned(16)));
+    int *ok_vec;
     int itn_inp = itn * inp, id;
 
     trajlost = 0;
@@ -87,29 +88,45 @@ int mobil2(){
         }
 	}
 
+    // Rotation in the zy plane that brings the farthest atom to z = 0.
+    // If that atom is already on the x axis (rzy = 0), no rotation is
+    // needed: acos(oz/rzy) would be acos(0/0) = NaN and would spread to
+    // every coordinate.
     rzy = sqrt((molecule->oy[ihold] * molecule->oy[ihold])
     		+ (molecule->oz[ihold] * molecule->oz[ihold]));
-    phi = acos(molecule->oz[ihold] / rzy);
-    phi += (pi / 2.0);
-    if(molecule->oy[ihold] < 0.0) phi = (2.0 * pi) - phi;
-    phi = (2.0 * pi) - phi;
+    if (rzy > 0.0){
+        // clamp: rounding can push the ratio slightly outside [-1, 1]
+        phi = acos(fmax(-1.0, fmin(1.0, molecule->oz[ihold] / rzy)));
+        phi += (pi / 2.0);
+        if(molecule->oy[ihold] < 0.0) phi = (2.0 * pi) - phi;
+        phi = (2.0 * pi) - phi;
+    } else {
+        phi = 0.0;
+    }
     theta = 0.0;
     agamma = 0.0;
     rotate();
 
-
+    // Rotation in the xy plane that brings the farthest atom to +x.
+    // rxy is only 0 when rmax = 0 (single atom at the center of mass).
     rxy = sqrt((molecule->fx[ihold] * molecule->fx[ihold])
 		+ (molecule->fy[ihold] * molecule->fy[ihold]));
-    agamma = acos(molecule->fx[ihold] / rxy);
-    if(molecule->fy[ihold] < 0.0) agamma = (2.0 * pi) - agamma;
-    agamma = (2.0 * pi) - agamma;
+    if (rxy > 0.0){
+        agamma = acos(fmax(-1.0, fmin(1.0, molecule->fx[ihold] / rxy)));
+        if(molecule->fy[ihold] < 0.0) agamma = (2.0 * pi) - agamma;
+        agamma = (2.0 * pi) - agamma;
+    } else {
+        agamma = 0.0;
+    }
     rotate();
 
 //*************************************************************************************************************************************
-    hold = molecule->fx[ihold] / rmax;
-    if(hold < 0.9999999999 || hold > 1.0000000001
-    || molecule->fy[ihold] > 1.0e-20 || molecule->fz[ihold] > 1.0e-20
-    || molecule->fy[ihold] < -1.0e-20 || molecule->fz[ihold] < -1.0e-20){
+    // Written as "not (all conditions OK)" so that a NaN also counts as a
+    // failure (every comparison with NaN is false). With rmax = 0 there is
+    // nothing to orient and the check is skipped.
+    hold = (rmax > 0.0) ? molecule->fx[ihold] / rmax : 1.0;
+    if(!(hold >= 0.9999999999 && hold <= 1.0000000001
+    && fabs(molecule->fy[ihold]) <= 1.0e-20 && fabs(molecule->fz[ihold]) <= 1.0e-20)){
     	cout << "Problem orientating along x axis " << "\n";
 
     #pragma vector aligned
@@ -119,7 +136,7 @@ int mobil2(){
         		+ (molecule->fz[iatom] * molecule->fz[iatom]));
         cout << iatom << "\t" << molecule->fx[iatom] << "\t" << molecule->fy[iatom] << "\t" <<  molecule->fz[iatom] << "\t" << hold << "\n";
     }
-    	return 0;
+    	return 2;
 	}
 
 //   Determine rmax, emax, and r00 along x, y, and z directions
@@ -277,6 +294,7 @@ for (int ia = 0; ia < total; ++ia){
 
 /*******  Monte Carlo Integration ******/
     temp_vec = new double[total]();
+    ok_vec = new int[total]();
     temp1_vec = new double[total]();
     v_vec = new double[total]();
     b_vec = new double[total]();
@@ -300,33 +318,71 @@ id=0;
 		}
 	}
 
-	if (gas == 1){
-		#pragma omp parallel for private(id,ang) schedule(dynamic)
-		for (id = 0; id < total; ++id){
-			ang = gsangHe(v_vec[id],b_vec[id],rng2[id],rng3[id],rng4[id],numberOfAtoms);
-			temp_vec[id] = ((1.0 - cos(ang)) * b2max_vec[id] / float(imp));
-			temp1_vec[id] = (1.5 * (sin(ang) * sin(ang)) * b2max_vec[id] / float(imp));
+	// gas was validated in main: only 1 (He) or 2 (N2) reach this point
+	double (*gsang)(double, double, double, double, double, unsigned int, double, int *);
+	if (gas == 2) gsang = gsangN2;
+	else gsang = gsangHe;
+
+	/*
+	 * Items 1.3 and 1.4: a trajectory that does not conserve energy is
+	 * repeated with the same impact parameter and orientation, halving the
+	 * time step (up to maxretry times). If it still fails it is excluded
+	 * (ok_vec = 0) and the block it belongs to is renormalized below.
+	 * The counters are reduced instead of being updated inside gsang.
+	 */
+	int nretried = 0, nfail = 0, nsteplimit = 0, nnotstarted = 0;
+	#pragma omp parallel for private(id,ang) schedule(dynamic) reduction(+:nretried,nfail,nsteplimit,nnotstarted)
+	for (id = 0; id < total; ++id){
+		int st;
+		double dtscale = 1.0;
+		ang = gsang(v_vec[id],b_vec[id],rng2[id],rng3[id],rng4[id],numberOfAtoms,dtscale,&st);
+		for (int k = 0; k < maxretry && st == TRAJ_ENERGY_FAIL; ++k){
+			dtscale *= 0.5;
+			ang = gsang(v_vec[id],b_vec[id],rng2[id],rng3[id],rng4[id],numberOfAtoms,dtscale,&st);
 		}
-	}else if (gas == 2){
-		#pragma omp parallel for private(id,ang) schedule(dynamic)
-		for (id = 0; id < total; ++id){
-			ang = gsangN2(v_vec[id],b_vec[id],rng2[id],rng3[id],rng4[id],numberOfAtoms);
+		if (dtscale < 1.0) nretried++;
+		if (st == TRAJ_STEP_LIMIT) nsteplimit++;
+		if (st == TRAJ_NOT_STARTED) nnotstarted++;
+
+		if (st == TRAJ_ENERGY_FAIL){
+			nfail++;
+			ok_vec[id] = 0;
+			temp_vec[id] = 0.0;
+			temp1_vec[id] = 0.0;
+		}else{
+			ok_vec[id] = 1;
 			temp_vec[id] = ((1.0 - cos(ang)) * b2max_vec[id] / float(imp));
 			temp1_vec[id] = (1.5 * (sin(ang) * sin(ang)) * b2max_vec[id] / float(imp));
 		}
 	}
+
+	// trajlost now holds only the Monte Carlo trajectories excluded after
+	// the retries (the b2max search no longer adds to it, item 2.4)
+	trajlost = nfail;
+	trajretried = nretried;
+	trajsteplimit = nsteplimit;
+	trajnotstarted = nnotstarted;
+	ifailc = nfail;
 
 	#if defined(__INTEL_COMPILER)
     #pragma vector aligned
 	#endif
 	for(int i = 0; i < total / imp; i++){
 	  double count = 0, count1 = 0;
+	  int nok = 0;
 	  #if defined(__INTEL_COMPILER)
       #pragma vector aligned
 	  #endif
 	  for (int j = 0; j < imp; j++){
 	     count += temp_vec[i * imp + j];
 	     count1 += temp1_vec[i * imp + j];
+	     nok += ok_vec[i * imp + j];
+	  }
+	  // Renormalize when trajectories were excluded: average over the nok
+	  // valid ones instead of imp. Without exclusions nothing changes.
+	  if (nok > 0 && nok < imp){
+	     count *= float(imp) / nok;
+	     count1 *= float(imp) / nok;
 	  }
 	  temp_vec2[i] = count;
 	  temp1_vec2[i] = count1;
@@ -350,7 +406,19 @@ id= 0;
 	}
 /* End of Monte Carlo */
 
-    if(ifailc < ifail){
+    // Fraction of excluded trajectories: warn above failwarn, abort above failmax
+    double failfrac = double(ifailc) / double(total);
+    bool toomanyfail = (failfrac > failmax);
+    if (toomanyfail){
+    	cerr << "Error: " << ifailc << " of " << total << " trajectories (" << 100.0 * failfrac
+    	     << "%) did not conserve energy even with a smaller time step; limit is "
+    	     << 100.0 * failmax << "%\n";
+    }else if (failfrac > failwarn){
+    	cerr << "Warning: " << ifailc << " of " << total << " trajectories (" << 100.0 * failfrac
+    	     << "%) excluded because they did not conserve energy\n";
+    }
+
+    if(!toomanyfail){
 //   Calculate running averages
 
     hold1 = 0.0;
@@ -426,6 +494,7 @@ id= 0;
 	  delete[] rng4;
 
 	  delete[] temp_vec;
+	  delete[] ok_vec;
 	  delete[] temp1_vec;
 	  delete[] v_vec;
 	  delete[] b_vec;
@@ -433,7 +502,8 @@ id= 0;
 	  delete[] temp_vec2;
 	  delete[] temp1_vec2;
 
-    return 0;
+    // 3 = too many trajectories excluded (energy not conserved)
+    return toomanyfail ? 3 : 0;
 
 }
 

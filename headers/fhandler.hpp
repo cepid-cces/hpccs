@@ -20,4 +20,7 @@
 
 int fcoordinates(const char *filename);
 
+// Reads and validates config/config.in (item 1.7); false on error (message printed)
+bool readConfig(const char *path, int &numberOfConformations);
+
 #endif /* SRC_HEADERS_FHANDLER_HPP_ */

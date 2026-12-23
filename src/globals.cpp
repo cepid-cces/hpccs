@@ -61,6 +61,12 @@ double m1;
 
 int trajlost;
 
+int trajnotstarted;
+
+int trajretried;
+
+int trajsteplimit;
+
 double sdevpc;
 
 double fxo, fyo, fzo;

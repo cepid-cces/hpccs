@@ -78,6 +78,15 @@ extern double m1;
 
 extern  int trajlost;
 
+// Trajectories not started (potential too small at start position)
+extern  int trajnotstarted;
+
+// Trajectories repeated with a smaller time step after an energy failure
+extern  int trajretried;
+
+// Trajectories that reached the step limit (angle = pi/2)
+extern  int trajsteplimit;
+
 extern double sdevpc;
 
 extern double fxo, fyo, fzo;

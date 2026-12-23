@@ -17,6 +17,7 @@
 #include <headers/potentialHe.hpp>
 #include <headers/potentialN2.hpp>
 #include <headers/rotate.hpp>
+#include <headers/gsang.hpp>
 #include <iostream>
 #include <cmath>
 #if defined(__INTEL_COMPILER)
@@ -27,7 +28,7 @@
 
 using namespace std;
 
-double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned int totalAtoms){
+double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned int totalAtoms, double dtscale, int *status){
 
 	/*
 	 *    Calculates trajectory. Adapted from code written by George Schatz
@@ -62,8 +63,13 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 		} else if(v >= 3000.0){
 			top = 2.5;
 		}
-		dt1 = top * dtsf1 * 1.0e-11 / v;
+		// dtscale < 1 is used to repeat a trajectory that did not conserve
+		// energy with a smaller time step (see mobil2)
+		dt1 = top * dtsf1 * 1.0e-11 * dtscale / v;
 		dt2 = dt1 * dtsf2;
+		// step limit scaled so the maximum simulated time stays the same
+		const int nsmax = int(29999.0 / dtscale);
+		*status = TRAJ_OK;
 		e0 = 0.5 * mu * v * v;
 
 	    phvar = 0.0;
@@ -80,6 +86,10 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	    ymin = 0.0;
 	    ymax = 0.0;
 
+	    for (unsigned int i = 0; i < totalAtoms; i++){
+			if (fy[i] > ymax) ymax = fy[i];
+			if (fy[i] < ymin) ymin = fy[i];
+		}
 	    ymax /= 1.0e-10;
 	    ymin /= 1.0e-10;
 	    iymin = int(ymin) -1;
@@ -105,7 +115,7 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	    	    y = float(id2) * 1.0e-10;
 	    	     pot = dljpotHe(x,y,z,fx,fy,fz);
 	    	    if(id2 < iymin){
-	    	       cout << "trajectory not started - potential too small" << "\n";
+	    	       *status = TRAJ_NOT_STARTED;
 	    	       ang = 0.0;
 	    	       erat = 1.000;
 	    	       delete[] fx;
@@ -150,10 +160,13 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	    nw = 0;
 
 	//  check if trajectory has become "lost" (too many steps)
-	    if(ns > 29999){
+	    if(ns > nsmax){
 	        ang = pi / 2.0;
 	        e = 0.5 * mu * (dw[0] * dw[0] + dw[2] * dw[2] + dw[4] * dw[4]);
 	        erat = (e + pot) / etot;
+	        // item 1.4: report the step limit; pi/2 (MOBCAL convention) is only
+	        // accepted if energy is conserved, otherwise it is an energy failure
+	        *status = (erat < 1.01 && erat > 0.99) ? TRAJ_STEP_LIMIT : TRAJ_ENERGY_FAIL;
 	        delete[] fx;
 	        delete[] fy;
 	        delete[] fz;
@@ -173,10 +186,13 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 				ns += nw;
 				nw = 0;
 			//  check if trajectory has become "lost" (too many steps)
-				if(ns > 29999){
+				if(ns > nsmax){
 					ang = pi / 2.0;
 					e = 0.5 * mu * (dw[0] * dw[0] + dw[2] * dw[2] + dw[4] * dw[4]);
 					erat = (e + pot) / etot;
+					// item 1.4: report the step limit; pi/2 (MOBCAL convention) is only
+					// accepted if energy is conserved, otherwise it is an energy failure
+					*status = (erat < 1.01 && erat > 0.99) ? TRAJ_STEP_LIMIT : TRAJ_ENERGY_FAIL;
 					delete[] fx;
 					delete[] fy;
 					delete[] fz;
@@ -208,10 +224,13 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	    	    nw = 0;
 
 	    	//  check if trajectory has become "lost" (too many steps)
-	    	    if(ns > 29999){
+	    	    if(ns > nsmax){
 	    	        ang = pi / 2.0;
 	    	        e = 0.5 * mu * (dw[0] * dw[0] + dw[2] * dw[2] + dw[4] * dw[4]);
 	    	        erat = (e + pot) / etot;
+	    	        // item 1.4: report the step limit; pi/2 (MOBCAL convention) is only
+	    	        // accepted if energy is conserved, otherwise it is an energy failure
+	    	        *status = (erat < 1.01 && erat > 0.99) ? TRAJ_STEP_LIMIT : TRAJ_ENERGY_FAIL;
 	    	        delete[] fx;
 	    	        delete[] fy;
 	    	        delete[] fz;
@@ -231,10 +250,13 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	    	    		    ns += nw;
 	    	    		    nw = 0;
 	    	    		//  check if trajectory has become "lost" (too many steps)
-	    	    		    if(ns > 29999){
+	    	    		    if(ns > nsmax){
 	    	    		        ang = pi / 2.0;
 	    	    		        e = 0.5 * mu * (dw[0] * dw[0] + dw[2] * dw[2] + dw[4] * dw[4]);
 	    	    		        erat = (e + pot) / etot;
+	    	    		        // item 1.4: report the step limit; pi/2 (MOBCAL convention) is only
+	    	    		        // accepted if energy is conserved, otherwise it is an energy failure
+	    	    		        *status = (erat < 1.01 && erat > 0.99) ? TRAJ_STEP_LIMIT : TRAJ_ENERGY_FAIL;
 	    	    		        delete[] fx;
 	    	    		        delete[] fy;
 	    	    		        delete[] fz;
@@ -268,21 +290,15 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	    e = 0.5 * mu * (dw[0] * dw[0] + dw[2] * dw[2] + dw[4] * dw[4]);
 	    erat = (e + pot) / etot;
 	    //cout << scientific << erat << "\n";
-	    if(erat < 1.01 && erat > 0.99) {
-	        delete[] fx;
-	        delete[] fy;
-	        delete[] fz;
-	    	return ang;
-	    }
-		#pragma omp atomic
-	    trajlost++;
+	    // item 1.3: the caller decides what to do with a failed trajectory
+	    *status = (erat < 1.01 && erat > 0.99) ? TRAJ_OK : TRAJ_ENERGY_FAIL;
 	    delete[] fx;
 	    delete[] fy;
 	    delete[] fz;
 	    return ang;
 }
 
-double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned int totalAtoms){
+double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned int totalAtoms, double dtscale, int *status){
 
 	/*
 	 *    Calculates trajectory. Adapted from code written by George Schatz
@@ -321,8 +337,13 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 		} else if(v >= 3000.0){
 			top = 2.5;
 		}
-		dt1 = top * dtsf1 * 1.0e-11 / v;
+		// dtscale < 1 is used to repeat a trajectory that did not conserve
+		// energy with a smaller time step (see mobil2)
+		dt1 = top * dtsf1 * 1.0e-11 * dtscale / v;
 		dt2 = dt1 * dtsf2;
+		// step limit scaled so the maximum simulated time stays the same
+		const int nsmax = int(29999.0 / dtscale);
+		*status = TRAJ_OK;
 		e0 = 0.5 * mu * v * v;
 	//  determine time step
 	    dt = dt1;
@@ -330,7 +351,10 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    z = 0.0;
 	    ymin = 0.0;
 	    ymax = 0.0;
-
+		for (unsigned int i = 0; i < totalAtoms; i++){
+			if (fy[i] > ymax) ymax = fy[i];
+			if (fy[i] < ymin) ymin = fy[i];
+		}
 	    ymax /= 1.0e-10;
 	    ymin /= 1.0e-10;
 	    iymin = int(ymin) -1;
@@ -367,7 +391,7 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    	     pot = dljpotN2(x,y,z,fx,fy,fz);
 
 	    	    if(id2 < iymin){
-	    	       cout << "trajectory not started - potential too small" << "\n";
+	    	       *status = TRAJ_NOT_STARTED;
 	    	       ang = 0.0;
 	    	       erat = 1.000;
 	    	       delete[] fx;
@@ -375,9 +399,6 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    	       delete[] fz;
 	    	       return ang;
 	    	    }
-
-				pot = dljpotN2(x,y,z,fx,fy,fz);
-
 	    	}while(fabs(pot / e0) < sw1);
 	    }
 	    etot = e0 + pot;
@@ -412,10 +433,13 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    nw = 0;
 
 	//  check if trajectory has become "lost" (too many steps)
-	    if(ns > 29999){
+	    if(ns > nsmax){
 	        ang = pi / 2.0;
 	        e = 0.5 * mu * (dw[0] * dw[0] + dw[2] * dw[2] + dw[4] * dw[4]);
 	        erat = (e + pot) / etot;
+	        // item 1.4: report the step limit; pi/2 (MOBCAL convention) is only
+	        // accepted if energy is conserved, otherwise it is an energy failure
+	        *status = (erat < 1.01 && erat > 0.99) ? TRAJ_STEP_LIMIT : TRAJ_ENERGY_FAIL;
 	        delete[] fx;
 	        delete[] fy;
 	        delete[] fz;
@@ -435,10 +459,13 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 				ns += nw;
 				nw = 0;
 			//  check if trajectory has become "lost" (too many steps)
-				if(ns > 29999){
+				if(ns > nsmax){
 					ang = pi / 2.0;
 					e = 0.5 * mu * (dw[0] * dw[0] + dw[2] * dw[2] + dw[4] * dw[4]);
 					erat = (e + pot) / etot;
+					// item 1.4: report the step limit; pi/2 (MOBCAL convention) is only
+					// accepted if energy is conserved, otherwise it is an energy failure
+					*status = (erat < 1.01 && erat > 0.99) ? TRAJ_STEP_LIMIT : TRAJ_ENERGY_FAIL;
 					delete[] fx;
 					delete[] fy;
 					delete[] fz;
@@ -470,10 +497,13 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    	    nw = 0;
 
 	    	//  check if trajectory has become "lost" (too many steps)
-	    	    if(ns > 29999){
+	    	    if(ns > nsmax){
 	    	        ang = pi / 2.0;
 	    	        e = 0.5 * mu * (dw[0] * dw[0] + dw[2] * dw[2] + dw[4] * dw[4]);
 	    	        erat = (e + pot) / etot;
+	    	        // item 1.4: report the step limit; pi/2 (MOBCAL convention) is only
+	    	        // accepted if energy is conserved, otherwise it is an energy failure
+	    	        *status = (erat < 1.01 && erat > 0.99) ? TRAJ_STEP_LIMIT : TRAJ_ENERGY_FAIL;
 	    	        delete[] fx;
 	    	        delete[] fy;
 	    	        delete[] fz;
@@ -493,10 +523,13 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    	    		    ns += nw;
 	    	    		    nw = 0;
 	    	    		//  check if trajectory has become "lost" (too many steps)
-	    	    		    if(ns > 29999){
+	    	    		    if(ns > nsmax){
 	    	    		        ang = pi / 2.0;
 	    	    		        e = 0.5 * mu * (dw[0] * dw[0] + dw[2] * dw[2] + dw[4] * dw[4]);
 	    	    		        erat = (e + pot) / etot;
+	    	    		        // item 1.4: report the step limit; pi/2 (MOBCAL convention) is only
+	    	    		        // accepted if energy is conserved, otherwise it is an energy failure
+	    	    		        *status = (erat < 1.01 && erat > 0.99) ? TRAJ_STEP_LIMIT : TRAJ_ENERGY_FAIL;
 	    	    		        delete[] fx;
 	    	    		        delete[] fy;
 	    	    		        delete[] fz;
@@ -530,14 +563,8 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    e = 0.5 * mu * (dw[0] * dw[0] + dw[2] * dw[2] + dw[4] * dw[4]);
 	    erat = (e + pot) / etot;
 	    //cout << scientific << erat << "\n";
-	    if(erat < 1.01 && erat > 0.99) {
-	        delete[] fx;
-	        delete[] fy;
-	        delete[] fz;
-	    	return ang;
-	    }
-		#pragma omp atomic
-	    trajlost++;
+	    // item 1.3: the caller decides what to do with a failed trajectory
+	    *status = (erat < 1.01 && erat > 0.99) ? TRAJ_OK : TRAJ_ENERGY_FAIL;
 	    delete[] fx;
 	    delete[] fy;
 	    delete[] fz;

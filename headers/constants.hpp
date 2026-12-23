@@ -43,14 +43,20 @@ const double dens = xn / xmv;
 
 /*
  *  inwr is the number of integration steps before the program tests
- *  to see if the trajectory is done or lost. ifail is the number of
- *  failed trajectories that are permitted (a failed trajectory is one
- *  that does not conserve energy to within 1%. Default values are:
- *  inwr = 1        ifail = 100
+ *  to see if the trajectory is done or lost. Default value: inwr = 1
  *
+ *  A failed trajectory is one that does not conserve energy to within 1%.
+ *  It is repeated up to maxretry times, halving the time step each time;
+ *  if it still fails it is excluded from the average.
+ *  failwarn: fraction of excluded trajectories above which a warning is printed.
+ *  failmax:  fraction of excluded trajectories above which the run is aborted.
  */
 
-const int ifail = 100;
+const int maxretry = 2;
+
+const double failwarn = 0.01;
+
+const double failmax = 0.05;
 
 const int inwr = 1;
 
