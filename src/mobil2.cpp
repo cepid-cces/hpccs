@@ -16,7 +16,7 @@
 #include <headers/rotate.hpp>
 #include <headers/gsang.hpp>
 #include <headers/molframe.hpp>
-#include <headers/mt.h>
+#include <headers/philox.hpp>
 #include <headers/potentialHe.hpp>
 #include <headers/potentialN2.hpp>
 #include <iostream>
@@ -45,14 +45,10 @@ int mobil2(){
     int i,ihold, irn, ig, im, ic, ibst;
     unsigned int iatom, total;
     double top,dt1,dt2,e0, qerqw;
-    double *v_vec __attribute__((aligned(16)));
-    double *temp_vec __attribute__((aligned(16)));
-    double *temp1_vec __attribute__((aligned(16)));
-    double *temp_vec2 __attribute__((aligned(16)));
-    double *temp1_vec2 __attribute__((aligned(16)));
-    double *b_vec __attribute__((aligned(16)));
-    double *b2max_vec __attribute__((aligned(16)));
-    int *ok_vec;
+    double *ang_vec;
+    double *temp_vec2;
+    double *temp1_vec2;
+    unsigned char *ok_vec;
     int itn_inp = itn * inp, id;
 
     trajlost = 0;
@@ -268,53 +264,24 @@ int mobil2(){
  */
 
 
-	MersenneTwister mt, mt_rotatex, mt_rotatey, mt_rotatez;
-
-	// Initialize a Mersenne Twister
-
-double *rng1,*rng2,*rng3,*rng4;
-rng1 = new double[total];
-rng2 = new double[total];
-rng3 = new double[total];
-rng4 = new double[total];
-
-// Initialize a Mersenne Twister
-//
-//
-    mt.init_genrand(5013486);
-    mt_rotatex.init_genrand(100000);
-    mt_rotatey.init_genrand(200000);
-    mt_rotatez.init_genrand(300000);
-
-for (int ia = 0; ia < total; ++ia){
-	rng1[ia] = mt.genrand_res53();
-	rng2[ia] = mt_rotatex.genrand_res53();
-	rng3[ia] = mt_rotatey.genrand_res53();
-	rng4[ia] = mt_rotatez.genrand_res53();
-}
+	/*
+	 * Item P10: the 4 random numbers of trajectory id (impact parameter and
+	 * the 3 orientation angles) come from a counter-based generator
+	 * (Philox4x32-10, headers/philox.hpp) keyed by RNG_KEY and indexed by
+	 * id, computed inside the parallel loop. Before, 4 Mersenne Twister
+	 * streams were pre-generated serially into 4 arrays of total doubles,
+	 * plus 3 arrays for v, b and b2max. Now only the deflection angle and a
+	 * validity flag are kept per trajectory (9 bytes instead of 76); the
+	 * block sums below still run serially in the original order, so the
+	 * result does not depend on the number of threads.
+	 */
+	const uint32_t RNG_KEY0 = 5013486u, RNG_KEY1 = 0u;
 
 /*******  Monte Carlo Integration ******/
-    temp_vec = new double[total]();
-    ok_vec = new int[total]();
-    temp1_vec = new double[total]();
-    v_vec = new double[total]();
-    b_vec = new double[total]();
-    b2max_vec = new double[total]();
+    ang_vec = new double[total]();
+    ok_vec = new unsigned char[total]();
     temp_vec2 = new double[itn_inp]();
     temp1_vec2 = new double[itn_inp]();
-
-id=0;
-	for (ic = 0; ic < itn; ++ic){
-		for (ig = 0; ig < inp; ++ig){
-			v = sqrt((pgst[ig] * pgst[ig] * eo) / (0.5 * mu));
-			for (im = 0; im < imp; ++im){
-				v_vec[id] = v;
-				b_vec[id] = ro * sqrt(rng1[id] * (b2max[ig]));
-				b2max_vec[id] = b2max[ig];
-				id++;
-			}
-		}
-	}
 
 	// gas was validated in main: only 1 (He) or 2 (N2) reach this point
 	double (*gsang)(double, double, double, double, double, unsigned int, double, int *);
@@ -333,10 +300,16 @@ id=0;
 	for (id = 0; id < total; ++id){
 		int st;
 		double dtscale = 1.0;
-		ang = gsang(v_vec[id],b_vec[id],rng2[id],rng3[id],rng4[id],numberOfAtoms,dtscale,&st);
+		// id = (ic * inp + ig) * imp + im
+		const int igt = (id / imp) % inp;
+		const double vt = sqrt((pgst[igt] * pgst[igt] * eo) / (0.5 * mu));
+		double u[4];
+		philox::uniform4(uint32_t(id), RNG_KEY0, RNG_KEY1, u);
+		const double bt = ro * sqrt(u[0] * (b2max[igt]));
+		ang = gsang(vt,bt,u[1],u[2],u[3],numberOfAtoms,dtscale,&st);
 		for (int k = 0; k < maxretry && st == TRAJ_ENERGY_FAIL; ++k){
 			dtscale *= 0.5;
-			ang = gsang(v_vec[id],b_vec[id],rng2[id],rng3[id],rng4[id],numberOfAtoms,dtscale,&st);
+			ang = gsang(vt,bt,u[1],u[2],u[3],numberOfAtoms,dtscale,&st);
 		}
 		if (dtscale < 1.0) nretried++;
 		if (st == TRAJ_STEP_LIMIT) nsteplimit++;
@@ -345,12 +318,10 @@ id=0;
 		if (st == TRAJ_ENERGY_FAIL){
 			nfail++;
 			ok_vec[id] = 0;
-			temp_vec[id] = 0.0;
-			temp1_vec[id] = 0.0;
+			ang_vec[id] = 0.0;
 		}else{
 			ok_vec[id] = 1;
-			temp_vec[id] = ((1.0 - cos(ang)) * b2max_vec[id] / float(imp));
-			temp1_vec[id] = (1.5 * (sin(ang) * sin(ang)) * b2max_vec[id] / float(imp));
+			ang_vec[id] = ang;
 		}
 	}
 
@@ -365,10 +336,14 @@ id=0;
 	for(int i = 0; i < total / imp; i++){
 	  double count = 0, count1 = 0;
 	  int nok = 0;
+	  const double b2 = b2max[i % inp];   // block i = ic * inp + ig
 	  for (int j = 0; j < imp; j++){
-	     count += temp_vec[i * imp + j];
-	     count1 += temp1_vec[i * imp + j];
-	     nok += ok_vec[i * imp + j];
+	     const int jd = i * imp + j;
+	     if (!ok_vec[jd]) continue;      // excluded: contributes 0
+	     const double a = ang_vec[jd];
+	     count += ((1.0 - cos(a)) * b2 / float(imp));
+	     count1 += (1.5 * (sin(a) * sin(a)) * b2 / float(imp));
+	     nok++;
 	  }
 	  // Renormalize when trajectories were excluded: average over the nok
 	  // valid ones instead of imp. Without exclusions nothing changes.
@@ -468,17 +443,8 @@ id= 0;
 	  delete[] om13st;
 	  delete[] om22st;
 
-	  delete[] rng1;
-	  delete[] rng2;
-	  delete[] rng3;
-	  delete[] rng4;
-
-	  delete[] temp_vec;
+	  delete[] ang_vec;
 	  delete[] ok_vec;
-	  delete[] temp1_vec;
-	  delete[] v_vec;
-	  delete[] b_vec;
-	  delete[] b2max_vec;
 	  delete[] temp_vec2;
 	  delete[] temp1_vec2;
 

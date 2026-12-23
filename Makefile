@@ -18,15 +18,12 @@ endif
 INC_DIR = ${HOME}/HPCCS
 CC=g++
 LDFLAGS=
-OBJ= molecule.o atomMLJ.o fhandler.o globals.o hpccs.o mobil2.o potentialHe.o potentialN2.o rotate.o molframe.o diffeq_deriv.o gsang.o mt.o
+OBJ= molecule.o atomMLJ.o fhandler.o globals.o hpccs.o mobil2.o potentialHe.o potentialN2.o rotate.o molframe.o diffeq_deriv.o gsang.o
 
 all: hpccs
 
 hpccs: ${OBJ}
 	$(CC) $(CCFLAGS) -I$(INC_DIR) $(LDFLAGS) -o $@ ${OBJ}
-
-mt.o: $(SRC_DIR)/mt.cc
-	$(CC) $(CCFLAGS) -I$(INC_DIR) $(LDFLAGS) -c $<
 
 fhandler.o: $(SRC_DIR)/fhandler.cpp
 	$(CC) $(CCFLAGS) -I$(INC_DIR) $(LDFLAGS) -c $<
