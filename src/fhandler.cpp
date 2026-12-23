@@ -525,9 +525,6 @@ int fcoordinates(const char *filename){
 	status = 2;
 
 		if (status != 1){
-		#if defined(__INTEL_COMPILER)
-    	#pragma vector aligned
-		#endif
 		for (i = 0; i < numberOfAtoms; i++){
 			fxo += molecule->fx[i] * molecule->xmass[i];
 			fyo += molecule->fy[i] * molecule->xmass[i];
@@ -539,9 +536,6 @@ int fcoordinates(const char *filename){
 		fyo /= m2;
 		fzo /= m2;
 
-		#if defined(__INTEL_COMPILER)
-    	#pragma vector aligned
-		#endif
 		for (i = 0; i < numberOfAtoms; i++){
 			molecule->fx[i] = (molecule->fx[i] - fxo) * 1.0e-10;
 			molecule->ox[i] = molecule->fx[i];

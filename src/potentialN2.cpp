@@ -126,7 +126,8 @@ inline void n2SiteSum(const double q[3], const double s[3][3], const int first, 
 			N2_SITE(r2p, ep, up)                                                       \
 			PA += S * (em + ep);                                                       \
 			if (FORCE){                                                                \
-				rm = fmin(rm, fmin(r2m, r2p));                                         \
+				const double r2s = (r2m < r2p) ? r2m : r2p;                            \
+				rm = (r2s < rm) ? r2s : rm;                                            \
 				const double cv = S * (um + up) + sw * (em + ep);                      \
 				VX += cv * xc; VY += cv * yc; VZ += cv * zc;                           \
 				WA += S * (up - um);                                                   \
@@ -312,7 +313,7 @@ inline void n2Orientations(const double p[3], const MolFrame &F,
 			}
 		}
 	}
-	if (FORCE) *dmax = sqrt(ns.r2min);
+	if (FORCE) *dmax = (ns.r2min < 4.0 * romax * romax) ? sqrt(ns.r2min) : 2.0 * romax;   // default 2*romax
 }
 
 /*

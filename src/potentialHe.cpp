@@ -45,12 +45,15 @@ inline void heCore(const double qx, const double qy, const double qz,
 	const double *dro6 = pd.dro6.data(), *dro12 = pd.dro12.data();
 
 	if (!pd.cutoff){
-		// exact: every term over every atom (rx, ry, rz = field; sum1..sum6 = its derivatives)
+		// exact: every term over every atom (rx, ry, rz = field; sum1..sum6 = its derivatives).
+		// Item P5: omp simd with reductions (vectorized also without -ffast-math); the smallest
+		// distance is kept as r^2 (reduction min) and its square root taken once at the end.
+		double r2min = dmaxx * dmaxx;
+		#pragma omp simd reduction(+:rx,ry,rz,sum1,sum2,sum3,sum4,sum5,sum6,e00,de00x,de00y,de00z) reduction(min:r2min)
 		for (unsigned int i = 0; i < n; i++){
 			const double xx = qx - px[i], yy = qy - py[i], zz = qz - pz[i];
 			const double r2 = xx * xx + yy * yy + zz * zz;
-			const double r = sqrt(r2);
-			const double ri = 1.0 / r;
+			const double ri = 1.0 / sqrt(r2);
 			const double ri2 = ri * ri;
 			const double ri3 = ri2 * ri;
 			const double ri6 = ri3 * ri3;
@@ -61,7 +64,7 @@ inline void heCore(const double qx, const double qy, const double qz,
 			ry += yy * r3i;
 			rz += zz * r3i;
 			if (FORCE){
-				if (r < dmaxx) dmaxx = r;
+				r2min = (r2 < r2min) ? r2 : r2min;   // not fmin: without -ffast-math it does not vectorize
 				const double de = eox4[i] * (dro6[i] * ri6 * ri2 - dro12[i] * ri12 * ri2);
 				de00x += de * xx;
 				de00y += de * yy;
@@ -80,7 +83,7 @@ inline void heCore(const double qx, const double qy, const double qz,
 			g[0] = de00x - dipol * (2.0 * rx * sum1 + 2.0 * ry * sum2 + 2.0 * rz * sum3);
 			g[1] = de00y - dipol * (2.0 * rx * sum2 + 2.0 * ry * sum4 + 2.0 * rz * sum5);
 			g[2] = de00z - dipol * (2.0 * rx * sum3 + 2.0 * ry * sum5 + 2.0 * rz * sum6);
-			*dmax = dmaxx;
+			*dmax = (r2min < dmaxx * dmaxx) ? sqrt(r2min) : dmaxx;   // no atom closer than 2*romax: 2*romax
 		}
 		return;
 	}
@@ -111,7 +114,7 @@ inline void heCore(const double qx, const double qy, const double qz,
 			const double ri6 = ri2 * ri2 * ri2, ri12 = ri6 * ri6;
 			f += tc12[i] * ri12 - tc6[i] * ri6;
 			if (FORCE){
-				rm = fmin(rm, r2);
+				rm = (r2 < rm) ? r2 : rm;
 				const double r5i = -3.0 * r3i * ri2;
 				jxx += r3i + xx * xx * r5i; jxy += xx * yy * r5i; jxz += xx * zz * r5i;
 				jyy += r3i + yy * yy * r5i; jyz += yy * zz * r5i; jzz += r3i + zz * zz * r5i;
@@ -137,7 +140,7 @@ inline void heCore(const double qx, const double qy, const double qz,
 			const double dpol = 2.0 * (E[0] * far.J[0][j] + E[1] * far.J[1][j] + E[2] * far.J[2][j]);
 			g[j] = far.g[0][j] - dipol * dpol;
 		}
-		*dmax = sqrt(r2min);
+		*dmax = (r2min < dmaxx * dmaxx) ? sqrt(r2min) : dmaxx;   // no atom closer than 2*romax: 2*romax
 	}
 }
 

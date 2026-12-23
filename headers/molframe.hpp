@@ -16,6 +16,26 @@
 
 #include <vector>
 #include <cmath>
+#include <cstdlib>
+#include <new>
+
+// Item P5: 64-byte aligned allocator (one cache line, the width of AVX-512) for the per-atom
+// arrays read by the vectorized loops of the potential
+template <class T>
+struct AlignedAlloc {
+	typedef T value_type;
+	AlignedAlloc() {}
+	template <class U> AlignedAlloc(const AlignedAlloc<U> &) {}
+	T *allocate(std::size_t n){
+		void *p = nullptr;
+		if (posix_memalign(&p, 64, n * sizeof(T)) != 0) throw std::bad_alloc();
+		return static_cast<T *>(p);
+	}
+	void deallocate(T *p, std::size_t){ free(p); }
+	template <class U> bool operator==(const AlignedAlloc<U> &) const { return true; }
+	template <class U> bool operator!=(const AlignedAlloc<U> &) const { return false; }
+};
+typedef std::vector<double, AlignedAlloc<double> > AVec;
 
 /*
  * Item P3-B: the molecule is no longer rotated for each trajectory. Its coordinates stay fixed
@@ -69,7 +89,7 @@ struct TreeNode {
 
 struct PotData {
 	unsigned int n = 0;
-	std::vector<double> x, y, z, q, eox4, ro12, ro6, dro6, dro12;
+	AVec x, y, z, q, eox4, ro12, ro6, dro6, dro12;
 	bool cutoff = false;
 	double rc = 0.0, ron = 0.0, rc2 = 0.0, ron2 = 0.0, swd = 1.0;   // swd = (rc^2 - ron^2)^3
 	double h = 1.0, x0 = 0.0, y0 = 0.0, z0 = 0.0;                   // cell size and grid origin
@@ -78,7 +98,7 @@ struct PotData {
 	// far field (cutoff only): octree; tx .. tc12 hold the atoms in tree order (0 .. n-1) and then
 	// the pseudo-particles of the internal nodes
 	std::vector<TreeNode> nodes;
-	std::vector<double> tx, ty, tz, tq, tc6, tc12;
+	AVec tx, ty, tz, tq, tc6, tc12;
 };
 extern PotData pd;
 
@@ -88,7 +108,9 @@ bool setupPotentialData();
 // Switching function on r2 = r^2: S = 1 below ron, 0 above rc, C1 in between (CHARMM form),
 // dS2 = dS / d(r^2). Written without branches (r^2 clamped to [ron^2, rc^2]) for SIMD loops.
 inline void switchingClamped(const double r2, double &S, double &dS2){
-	const double r2c = fmin(fmax(r2, pd.ron2), pd.rc2);
+	// clamp with ternaries, not fmin/fmax: without -ffast-math those do not vectorize (item P5)
+	const double r2lo = (r2 > pd.ron2) ? r2 : pd.ron2;
+	const double r2c = (r2lo < pd.rc2) ? r2lo : pd.rc2;
 	const double a = pd.rc2 - r2c, b = r2c - pd.ron2;
 	S = a * a * (pd.rc2 + 2.0 * r2c - 3.0 * pd.ron2) / pd.swd;
 	dS2 = -6.0 * a * b / pd.swd;
@@ -142,7 +164,7 @@ struct SrcPtr {
 // Per-thread buffer where the traversal gathers the sources, so that a single long loop
 // (vectorized) evaluates them
 struct SrcBuf {
-	std::vector<double> x, y, z, q, c6, c12;
+	AVec x, y, z, q, c6, c12;
 	size_t n = 0;
 	void reserve(const size_t m){
 		if (x.size() >= m) return;

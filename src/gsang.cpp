@@ -579,9 +579,6 @@ double gsangHe(const double v,const double x){
     z = 0.0;
     ymin = 0.0;
     ymax = 0.0;
-	#if defined(__INTEL_COMPILER)
-    #pragma vector aligned
-	#endif
     for (unsigned int i=0; i < numberOfAtoms; i++){
         if(molecule->fy[i] > ymax) ymax = molecule->fy[i];
         if(molecule->fy[i] < ymin) ymin = molecule->fy[i];
@@ -820,9 +817,6 @@ double gsangN2(const double v,const double x){
     z = 0.0;
     ymin = 0.0;
     ymax = 0.0;
-	#if defined(__INTEL_COMPILER)
-    #pragma vector aligned
-	#endif
     for (unsigned int i=0; i < numberOfAtoms; i++){
         if(molecule->fy[i] > ymax) ymax = molecule->fy[i];
         if(molecule->fy[i] < ymin) ymin = molecule->fy[i];

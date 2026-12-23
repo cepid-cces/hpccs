@@ -48,9 +48,6 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
             savw[j] = w[j];
             savdw[j] = dw[j];
             array[5][j] = savdw[j];
-			#if defined(__INTEL_COMPILER)
-    		#pragma vector aligned
-			#endif
 			for (int i = 0; i < 5; i++){
                 array[5][j] += ampc[i] * array[i][j];
 			}
@@ -80,15 +77,9 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
             for (j = 0; j < 4; j++){
                 if (pow(-1,j+1) > 0) tim += 0.5 * dt;
                 deriv(w,dw);
-				#if defined(__INTEL_COMPILER)
-				#pragma vector aligned
-				#endif
                 for (i = 0; i < 6; i++){
                     dw[i] *= dt;
                 }
-				#if defined(__INTEL_COMPILER)
-    			#pragma vector aligned
-				#endif
                 for (i = 0; i < 6; i++){
                     r = a[j] * (dw[i] -b[j] * q[i]);
                     w[i] += r;
@@ -127,15 +118,9 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
 				for (j = 0; j < 4; j++){
 						if (pow(-1,j+1) > 0) tim += 0.5 * dt;
 						deriv(w,dw);
-						#if defined(__INTEL_COMPILER)
-    					#pragma vector aligned
-						#endif
 						for (i = 0; i < 6; i++){
 							dw[i] *= dt;
 						}
-						#if defined(__INTEL_COMPILER)
-    					#pragma vector aligned
-						#endif
 						for (i = 0; i < 6; i++){
 							r = a[j] * (dw[i] - b[j] * q[i]);
 							w[i] += r;
@@ -227,9 +212,6 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
             savw[j] = w[j];
             savdw[j] = dw[j];
             array[5][j] = savdw[j];
-			#if defined(__INTEL_COMPILER)
-    		#pragma vector aligned
-			#endif
 			for (int i = 0; i < 5; i++){
                 array[5][j] += ampc[i] * array[i][j];
 			}
@@ -259,16 +241,10 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
             for (j = 0; j < 4; j++){
                 if (pow(-1,j+1) > 0) tim += 0.5 * dt;
                 deriv(w,dw,F);
-				#if defined(__INTEL_COMPILER)
-    			#pragma vector aligned
-				#endif
                 for (i = 0; i < 6; i++){
                     dw[i] *= dt;
 
                 }
-				#if defined(__INTEL_COMPILER)
-    			#pragma vector aligned
-				#endif
                 for (i = 0; i < 6; i++){
                 	r = a[j] * (dw[i] -b[j] * q[i]);
                 	w[i] += r;
@@ -308,15 +284,9 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
 				for (j = 0; j < 4; j++){
 						if (pow(-1,j+1) > 0) tim += 0.5 * dt;
 						deriv(w,dw,F);
-						#if defined(__INTEL_COMPILER)
-    					#pragma vector aligned
-						#endif
 						for (i = 0; i < 6; i++){
 							dw[i] *= dt;
 						}
-						#if defined(__INTEL_COMPILER)
-    					#pragma vector aligned
-						#endif
 						for (i = 0; i < 6; i++){
 							r = a[j] * (dw[i] - b[j] * q[i]);
 							w[i] += r;

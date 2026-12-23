@@ -76,9 +76,6 @@ int mobil2(){
 
 
 //     determine maximum extent and orientate along x axis
-	#if defined(__INTEL_COMPILER)
-    #pragma vector aligned
-	#endif
 	for (iatom = 0; iatom < numberOfAtoms; iatom++){
         r = sqrt((molecule->ox[iatom] * molecule->ox[iatom])
         		+ (molecule->oy[iatom] * molecule->oy[iatom])
@@ -131,7 +128,6 @@ int mobil2(){
     && fabs(molecule->fy[ihold]) <= 1.0e-20 && fabs(molecule->fz[ihold]) <= 1.0e-20)){
     	cout << "Problem orientating along x axis " << "\n";
 
-    #pragma vector aligned
     for (iatom = 0; iatom < numberOfAtoms; iatom++){
         hold = sqrt((molecule->fx[iatom] * molecule->fx[iatom])
         		+ (molecule->fy[iatom] * molecule->fy[iatom])
@@ -263,9 +259,6 @@ rng4 = new double[total];
     mt_rotatey.init_genrand(200000);
     mt_rotatez.init_genrand(300000);
 
-#if defined(__INTEL_COMPILER)
-#pragma vector aligned
-#endif
 for (int ia = 0; ia < total; ++ia){
 	rng1[ia] = mt.genrand_res53();
 	rng2[ia] = mt_rotatex.genrand_res53();
@@ -287,9 +280,6 @@ id=0;
 	for (ic = 0; ic < itn; ++ic){
 		for (ig = 0; ig < inp; ++ig){
 			v = sqrt((pgst[ig] * pgst[ig] * eo) / (0.5 * mu));
-			#if defined(__INTEL_COMPILER)
-    		#pragma vector aligned
-			#endif
 			for (im = 0; im < imp; ++im){
 				v_vec[id] = v;
 				b_vec[id] = ro * sqrt(rng1[id] * (b2max[ig]));
@@ -345,15 +335,9 @@ id=0;
 	trajnotstarted = nnotstarted;
 	ifailc = nfail;
 
-	#if defined(__INTEL_COMPILER)
-    #pragma vector aligned
-	#endif
 	for(int i = 0; i < total / imp; i++){
 	  double count = 0, count1 = 0;
 	  int nok = 0;
-	  #if defined(__INTEL_COMPILER)
-      #pragma vector aligned
-	  #endif
 	  for (int j = 0; j < imp; j++){
 	     count += temp_vec[i * imp + j];
 	     count1 += temp1_vec[i * imp + j];
@@ -372,9 +356,6 @@ id=0;
 id= 0;
 
 	for (ic = 0; ic < itn; ++ic){
-		#if defined(__INTEL_COMPILER)
-    	#pragma vector aligned
-		#endif
 		for (ig = 0; ig < inp; ++ig){
 			om11st[ic] += temp_vec2[id] * wgst[ig];
 			om12st[ic] += temp_vec2[id] * pgst[ig] * pgst[ig] * wgst[ig] * (1.0 / (3.0 * tst));
@@ -404,9 +385,6 @@ id= 0;
 
     hold1 = 0.0;
     hold2 = 0.0;
-	#if defined(__INTEL_COMPILER)
-    #pragma vector aligned
-	#endif
     for (ic = 0; ic < itn; ++ic){
         temp = 1.0 / (mconst / (sqrt(temperature) * om11st[ic] * pi * ro * ro));
         hold1 += om11st[ic];
@@ -417,9 +395,6 @@ id= 0;
     mom12st = 0.0;
     mom13st = 0.0;
     mom22st = 0.0;
-	#if defined(__INTEL_COMPILER)
-    #pragma vector aligned
-	#endif
     for (ic = 0; ic < itn; ++ic){
         mom11st += om11st[ic];
         mom12st += om12st[ic];
@@ -432,9 +407,6 @@ id= 0;
     mom13st /= float(itn);
     mom22st /= float(itn);
     sdom11st = 0.0;
-	#if defined(__INTEL_COMPILER)
-    #pragma vector aligned
-	#endif
     for (ic = 0; ic < itn; ++ic){
         hold = mom11st - om11st[ic];
         sdom11st += (hold * hold);
