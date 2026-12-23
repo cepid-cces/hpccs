@@ -15,8 +15,6 @@
 #ifndef SRC_HEADERS_ROTATE_HPP_
 #define SRC_HEADERS_ROTATE_HPP_
 
-void rotate(double rnt, double rnp, double rng, double *fx, double *fy, double *fz);
-
 void rotate();
 
 #endif /* SRC_HEADERS_ROTATE_HPP_ */

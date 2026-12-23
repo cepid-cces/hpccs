@@ -76,6 +76,11 @@ extern int n2model;
 // kT (J) used in the Boltzmann weights of the N2 orientations
 extern double n2xkT;
 
+// Item P4: L-J cutoff in A (config.in field 9, optional). 0 = exact sum over every atom (default).
+// With rc > 0 the L-J terms (and the exact N2 site charge terms) are summed within rc, switched
+// off between rc - 2 A and rc; the electric field is always summed over every atom.
+extern double ljcutoff;
+
 // Constant for ion-induced dipole potential
 // Mass of helium atom = 4.0026d0
 // Polarizability of helium = 0.204956d-30 m3

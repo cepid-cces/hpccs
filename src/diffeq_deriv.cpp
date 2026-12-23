@@ -199,7 +199,7 @@ void deriv(double *w,double *dw){
 
 }
 
-double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double array[6][6], double q[6], double *fx, double *fy, double *fz, double *phvar, double *phcvar){
+double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double array[6][6], double q[6], const MolFrame &F, double *phvar, double *phcvar){
 
 /*
  * Integration subroutine - uses 5th order runge-kutta-gill to
@@ -236,7 +236,7 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
             w[j] += (array[5][j] * *phvar);
         }
     	tim += dt;
-        deriv(w,dw,fx,fy,fz);
+        deriv(w,dw,F);
         for (j = 0; j < 6; j++){
             array[5][j] = acst * dw[j];
             for (i = 0; i < 4; i++){
@@ -246,7 +246,7 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
             array[4][j] = savdw[j];
             w[j] = savw[j] + *phcvar * (array[4][j] + array[5][j]);
         }
-        deriv(w,dw,fx,fy,fz);
+        deriv(w,dw,F);
     }else if (l > -1){
            l++;
 //
@@ -258,7 +258,7 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
        for (k = 0; k < 2; k++){
             for (j = 0; j < 4; j++){
                 if (pow(-1,j+1) > 0) tim += 0.5 * dt;
-                deriv(w,dw,fx,fy,fz);
+                deriv(w,dw,F);
 				#if defined(__INTEL_COMPILER)
     			#pragma vector aligned
 				#endif
@@ -275,7 +275,7 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
                 	q[i] += 3.0 * r + c[j] * dw[i];
                 }
             }
-            deriv(w,dw,fx,fy,fz);
+            deriv(w,dw,F);
        }
 
 
@@ -307,7 +307,7 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
 			for (k = 0; k < 2; k++){
 				for (j = 0; j < 4; j++){
 						if (pow(-1,j+1) > 0) tim += 0.5 * dt;
-						deriv(w,dw,fx,fy,fz);
+						deriv(w,dw,F);
 						#if defined(__INTEL_COMPILER)
     					#pragma vector aligned
 						#endif
@@ -323,7 +323,7 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
 							q[i] += 3.0 * r + c[j] * dw[i];
 						}
 				}
-				 deriv(w,dw,fx,fy,fz);
+				 deriv(w,dw,F);
 			}
 
 				if (l - 6 < -1){
@@ -342,7 +342,7 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
 		return tim;
 	}
 
-void deriv(double *w,double *dw, double *fx, double *fy, double *fz){
+void deriv(double *w,double *dw, const MolFrame &F){
 
 	double pot, dmax, dpotx, dpoty, dpotz;
 
@@ -368,8 +368,8 @@ void deriv(double *w,double *dw, double *fx, double *fy, double *fz){
  */
 
 /*   These are analytical derivatives. */
-     if (gas == 2) dljpotN2(w[0],w[2],w[4], &pot, &dmax, &dpotx, &dpoty, &dpotz, fx, fy, fz);
-     if (gas == 1) dljpotHe(w[0],w[2],w[4], &pot, &dmax, &dpotx, &dpoty, &dpotz, fx, fy, fz);
+     if (gas == 2) dljpotN2(w[0],w[2],w[4], &pot, &dmax, &dpotx, &dpoty, &dpotz, F);
+     if (gas == 1) dljpotHe(w[0],w[2],w[4], &pot, &dmax, &dpotx, &dpoty, &dpotz, F);
 
 
      dw[1] = -dpotx;

@@ -11,7 +11,7 @@ CCFLAGS= -O3 -std=c++0x -fopenmp -mtune=native -march=native -mfma -ffast-math
 INC_DIR = ${HOME}/HPCCS
 CC=g++
 LDFLAGS=
-OBJ= molecule.o atomMLJ.o fhandler.o globals.o hpccs.o mobil2.o potentialHe.o potentialN2.o rotate.o diffeq_deriv.o gsang.o mt.o
+OBJ= molecule.o atomMLJ.o fhandler.o globals.o hpccs.o mobil2.o potentialHe.o potentialN2.o rotate.o molframe.o diffeq_deriv.o gsang.o mt.o
 
 all: hpccs
 
@@ -46,6 +46,9 @@ potentialN2.o: $(SRC_DIR)/potentialN2.cpp
 	$(CC) $(CCFLAGS) -I$(INC_DIR) $(LDFLAGS) -c $<
 
 rotate.o: $(SRC_DIR)/rotate.cpp
+	$(CC) $(CCFLAGS) -I$(INC_DIR) $(LDFLAGS) -c $<
+
+molframe.o: $(SRC_DIR)/molframe.cpp
 	$(CC) $(CCFLAGS) -I$(INC_DIR) $(LDFLAGS) -c $<
 
 gsang.o: $(SRC_DIR)/gsang.cpp

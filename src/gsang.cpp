@@ -16,10 +16,10 @@
 #include <headers/diffeq_deriv.hpp>
 #include <headers/potentialHe.hpp>
 #include <headers/potentialN2.hpp>
-#include <headers/rotate.hpp>
+#include <headers/molframe.hpp>
+#include <headers/molecule.hpp>
 #include <headers/gsang.hpp>
 #include <iostream>
-#include <vector>
 #include <cmath>
 #if defined(__INTEL_COMPILER)
 #include <aligned_new>
@@ -46,23 +46,10 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	    double vy, vx, vz, dt, e;
 	    double den, iymin, top, num, ymax, etot, ymin;
 	    double tim, ang, erat, dt1, dt2, e0;
-	    double *fx __attribute__((aligned(16)));
-	    double *fy __attribute__((aligned(16)));
-	    double *fz __attribute__((aligned(16)));
 	    double phvar, phcvar;
-	    // item P1: per-thread buffers for the rotated coordinates, allocated once and
-	    // reused by every trajectory of the thread (no allocation per trajectory)
-	    static thread_local std::vector<double> bufx, bufy, bufz;
-	    if (bufx.size() < totalAtoms){
-	        bufx.resize(totalAtoms);
-	        bufy.resize(totalAtoms);
-	        bufz.resize(totalAtoms);
-	    }
-	    fx = bufx.data();
-	    fy = bufy.data();
-	    fz = bufz.data();
-
-	    rotate(rnt,rnp,rng,fx,fy,fz);
+	    // item P3-B: the molecule is not rotated; the trajectory carries its orientation F
+	    MolFrame F;
+	    frameFromRandom(rnt, rnp, rng, F);
 
 	    top = (v / 95.2381) - 0.5;
 		if(v >= 1000.0 && v < 2000.0){
@@ -95,9 +82,11 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	    ymin = 0.0;
 	    ymax = 0.0;
 
+	    // lab y of each atom: row 1 of F applied to the molecule-frame coordinates
 	    for (unsigned int i = 0; i < totalAtoms; i++){
-			if (fy[i] > ymax) ymax = fy[i];
-			if (fy[i] < ymin) ymin = fy[i];
+			const double fyi = F.R[1][0] * molecule->ox[i] + F.R[1][1] * molecule->oy[i] + F.R[1][2] * molecule->oz[i];
+			if (fyi > ymax) ymax = fyi;
+			if (fyi < ymin) ymin = fyi;
 		}
 	    ymax /= 1.0e-10;
 	    ymin /= 1.0e-10;
@@ -106,23 +95,23 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 
 	    id2 = iymax;
 	    y = float(id2) * 1.0e-10;
-	    pot = dljpotHe(x,y,z,fx,fy,fz);
+	    pot = dljpotHe(x,y,z,F);
 	    if(abs(pot/e0) > sw1){
 	      do{
 	      id2 += 10;
 	      y = float(id2) * 1.0e-10;
-	      pot = dljpotHe(x,y,z,fx,fy,fz);
+	      pot = dljpotHe(x,y,z,F);
 	      } while(abs(pot / e0) > sw1);
 	      do{
 	         id2--;
 	         y = float(id2) * 1.0e-10;
-	         pot = dljpotHe(x,y,z,fx,fy,fz);
+	         pot = dljpotHe(x,y,z,F);
 	      }while(abs(pot/e0) < sw1);
 	    }else{
 	    	do{
 	    		id2--;
 	    	    y = float(id2) * 1.0e-10;
-	    	     pot = dljpotHe(x,y,z,fx,fy,fz);
+	    	     pot = dljpotHe(x,y,z,F);
 	    	    if(id2 < iymin){
 	    	       *status = TRAJ_NOT_STARTED;
 	    	       ang = 0.0;
@@ -130,7 +119,7 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	    	       return ang;
 	    	    }
 
-				//pot = dljpotHe(x,y,z,fx,fy,fz);
+				//pot = dljpotHe(x,y,z,F);
 
 	    	}while(fabs(pot / e0) < sw1);
 	    }
@@ -146,13 +135,13 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	    tim = 0.0;
 
 	//  initialize the time derivatives of the coordinates and momenta
-	    deriv(w,dw,fx,fy,fz);
+	    deriv(w,dw,F);
 	    ns = 0;
 	    nw = 0;
 	    l = -1;
 
 	    do{
-	    	tim = diffeq(l,tim,dt,w,dw,array, q, fx, fy, fz, &phvar, &phcvar);
+	    	tim = diffeq(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
 	    	l = dw[8];
 	    	dt = dw[9];
 	    	nw++;
@@ -179,7 +168,7 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	//  check if the trajectory is finished
 	    while (dmax < romax){
 			do{
-				tim = diffeq(l,tim,dt,w,dw,array, q, fx, fy, fz, &phvar, &phcvar);
+				tim = diffeq(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
 				l = dw[8];
 				dt = dw[9];
 				nw++;
@@ -212,7 +201,7 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 
 	    while(fabs(pot / e0) > sw1 || ns < 50){
 	    	  do{
-	    		  tim = diffeq(l,tim,dt,w,dw,array, q, fx, fy, fz, &phvar, &phcvar);
+	    		  tim = diffeq(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
 	    	    	l = dw[8];
 	    	    	dt = dw[9];
 	    	    	nw++;
@@ -237,7 +226,7 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	    	//  check if the trajectory is finished
 	    	    while (dmax < romax){
 	    	    		do{
-	    	    			tim = diffeq(l,tim,dt,w,dw,array, q, fx, fy, fz, &phvar, &phcvar);
+	    	    			tim = diffeq(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
 	    	    		    l = dw[8];
 	    	    		    dt = dw[9];
 	    	    		   	nw++;
@@ -303,24 +292,11 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    double vy, vx, vz, dt, e;
 	    double den, iymin, top, num, ymax, etot, ymin;
 	    double tim, ang, erat,dt1,dt2,e0;
-	    double *fx __attribute__((aligned(16)));
-	    double *fy __attribute__((aligned(16)));
-	    double *fz __attribute__((aligned(16)));
 	    double phvar, phcvar;
 
-	    // item P1: per-thread buffers for the rotated coordinates, allocated once and
-	    // reused by every trajectory of the thread (no allocation per trajectory)
-	    static thread_local std::vector<double> bufx, bufy, bufz;
-	    if (bufx.size() < totalAtoms){
-	        bufx.resize(totalAtoms);
-	        bufy.resize(totalAtoms);
-	        bufz.resize(totalAtoms);
-	    }
-	    fx = bufx.data();
-	    fy = bufy.data();
-	    fz = bufz.data();
-
-	    rotate(rnt,rnp,rng,fx,fy,fz);
+	    // item P3-B: the molecule is not rotated; the trajectory carries its orientation F
+	    MolFrame F;
+	    frameFromRandom(rnt, rnp, rng, F);
 
 	    phvar = 0.0;
 	    phcvar = 0.0;
@@ -350,9 +326,11 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    z = 0.0;
 	    ymin = 0.0;
 	    ymax = 0.0;
+	    // lab y of each atom: row 1 of F applied to the molecule-frame coordinates
 		for (unsigned int i = 0; i < totalAtoms; i++){
-			if (fy[i] > ymax) ymax = fy[i];
-			if (fy[i] < ymin) ymin = fy[i];
+			const double fyi = F.R[1][0] * molecule->ox[i] + F.R[1][1] * molecule->oy[i] + F.R[1][2] * molecule->oz[i];
+			if (fyi > ymax) ymax = fyi;
+			if (fyi < ymin) ymin = fyi;
 		}
 	    ymax /= 1.0e-10;
 	    ymin /= 1.0e-10;
@@ -362,7 +340,7 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    id2 = iymax;
 	    y = float(id2) * 1.0e-10;
 
-	    pot = dljpotN2(x,y,z,fx,fy,fz);
+	    pot = dljpotN2(x,y,z,F);
 
 
 	    if(fabs(pot/e0) > sw1){
@@ -370,7 +348,7 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	      id2 += 10;
 	      y = float(id2) * 1.0e-10;
 
-	      pot = dljpotN2(x,y,z,fx,fy,fz);
+	      pot = dljpotN2(x,y,z,F);
 
 	      } while(fabs(pot / e0) > sw1);
 
@@ -378,7 +356,7 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	         id2--;
 	         y = float(id2) * 1.0e-10;
 
-	         pot = dljpotN2(x,y,z,fx,fy,fz);
+	         pot = dljpotN2(x,y,z,F);
 
 
 	      }while(fabs(pot/e0) < sw1);
@@ -387,7 +365,7 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    		id2--;
 	    	    y = float(id2) * 1.0e-10;
 
-	    	     pot = dljpotN2(x,y,z,fx,fy,fz);
+	    	     pot = dljpotN2(x,y,z,F);
 
 	    	    if(id2 < iymin){
 	    	       *status = TRAJ_NOT_STARTED;
@@ -409,13 +387,13 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    tim = 0.0;
 
 	//  initialize the time derivatives of the coordinates and momenta
-	    deriv(w,dw,fx,fy,fz);
+	    deriv(w,dw,F);
 	    ns = 0;
 	    nw = 0;
 	    l = -1;
 
 	    do{
-	    	tim = diffeq(l,tim,dt,w,dw,array, q, fx, fy, fz, &phvar, &phcvar);
+	    	tim = diffeq(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
 	    	l = dw[8];
 	    	dt = dw[9];
 	    	nw++;
@@ -442,7 +420,7 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	//  check if the trajectory is finished
 	    while (dmax < romax){
 			do{
-				tim = diffeq(l,tim,dt,w,dw,array, q, fx, fy, fz, &phvar, &phcvar);
+				tim = diffeq(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
 				l = dw[8];
 				dt = dw[9];
 				nw++;
@@ -475,7 +453,7 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 
 	    while(fabs(pot / e0) > sw1 || ns < 50){
 	    	  do{
-	    		  tim = diffeq(l,tim,dt,w,dw,array, q, fx, fy, fz, &phvar, &phcvar);
+	    		  tim = diffeq(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
 	    	    	l = dw[8];
 	    	    	dt = dw[9];
 	    	    	nw++;
@@ -500,7 +478,7 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    	//  check if the trajectory is finished
 	    	    while (dmax < romax){
 	    	    		do{
-	    	    			tim = diffeq(l,tim,dt,w,dw,array, q, fx, fy, fz, &phvar, &phcvar);
+	    	    			tim = diffeq(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
 	    	    		    l = dw[8];
 	    	    		    dt = dw[9];
 	    	    		   	nw++;

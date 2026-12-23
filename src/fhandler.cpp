@@ -200,6 +200,8 @@ static bool parseDoubleStrict(const std::string &s, double &value){
  *   1 conformations  2 itn  3 inp  4 imp  5 ipr  6 temperature (K)  7 gas (1 = He, 2 = N2)
  *   8 N2 model (optional, item 1.9): 0 = MOBCAL (default), 1 = consistent potential with
  *     kT = 500 K, 2 = consistent potential with kT = k * temperature. Only used with gas 2.
+ *   9 L-J cutoff in A (optional, item P4): 0 = exact sum over every atom (default); > 0 sums
+ *     the L-J terms within this distance (switched off over the last 2 A).
  *
  * Defaults documented in the README, applied when a field is missing or below 1:
  *   conformations 1, itn 10, inp 20, imp 500; ipr 1000 if missing or negative (0 is valid);
@@ -304,8 +306,16 @@ bool readConfig(const char *path, int &numberOfConformations){
 		                                 "2 (consistent potential -kT ln[(1/3) sum exp(-V/kT)], kT = k*T)"};
 		cout << "N2 model = " << n2names[n2model] << "\n";
 	}
-	if (tok.size() > 8)
-		cerr << "Warning: " << path << " line " << paramLine << " has " << tok.size() << " fields; only the first 8 are used\n";
+	// field 9 (optional): L-J cutoff in A, item P4 (its minimum is checked in setupPotentialData)
+	ljcutoff = 0.0;
+	if (tok.size() > 8){
+		if (!parseDoubleStrict(tok[8], ljcutoff) || ljcutoff < 0.0){
+			cerr << "Error: " << path << " line " << paramLine << ": field 9 (L-J cutoff, A) must be a number >= 0, got \"" << tok[8] << "\"\n";
+			return false;
+		}
+	}
+	if (tok.size() > 9)
+		cerr << "Warning: " << path << " line " << paramLine << " has " << tok.size() << " fields; only the first 9 are used\n";
 	if (extraLines)
 		cerr << "Warning: " << path << ": " << extraLines << " more non-empty line(s) after line " << paramLine << " ignored\n";
 	if (numberOfConformations > 1)

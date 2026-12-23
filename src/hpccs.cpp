@@ -80,7 +80,8 @@ int main (int argc, char **argv){
   	  for (int i = 0; i < samples; i++){
 
   		  // 0 = success; 1 = b2max search failed; 2 = orientation failed;
-  		  // 3 = too many trajectories excluded (energy not conserved)
+  		  // 3 = too many trajectories excluded (energy not conserved);
+  		  // 4 = invalid L-J cutoff (config.in field 9)
   		  if (mobil2() != 0){
   			  cerr << "Error: mobility calculation failed, no result written\n";
   			  delete molecule;
@@ -133,6 +134,9 @@ int main (int argc, char **argv){
   		        << ", temperature = " << fixed << setprecision(2) << temperature << " K, gas = "
   		        << (gas == 1 ? "He" : "N2") << " (m1 = " << setprecision(4) << m1 << " u)";
   		 if (gas == 2) myfile << ", N2 model = " << n2model << " (kT = " << setprecision(2) << n2xkT / xk << " K)";
+  		 // item P4: exact sum or cutoff + octree (config.in field 9)
+  		 if (ljcutoff > 0.0) myfile << ", L-J cutoff = " << setprecision(2) << ljcutoff << " A (octree)";
+  		 else myfile << ", exact potential (no cutoff)";
   		 myfile << "\n";
   		 myfile.unsetf(ios::floatfield); myfile << setprecision(6);
   		 myfile << "Average (second order) TM mobility = " << "\t" << scientific << mob << "\n";

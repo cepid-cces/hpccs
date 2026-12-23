@@ -58,6 +58,8 @@ int n2model = 0;
 
 double n2xkT = 0.0;
 
+double ljcutoff = 0.0;
+
 double dipol;
 
 // Mass constants

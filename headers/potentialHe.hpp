@@ -15,12 +15,16 @@
 #ifndef SRC_HEADERS_POTENTIAL_HPP_
 #define SRC_HEADERS_POTENTIAL_HPP_
 
-double dljpotHe(const double x,const double y,const double z);
+#include <headers/molframe.hpp>
 
-void dljpotHe(const double x,const double y,const double z, double *pot, double *dmax, double *dpotx, double *dpoty, double *dpotz, double *fx, double *fy, double *fz);
+// F: orientation of the molecule (lab = F.R * molecule frame); without F, the orientation
+// along x (orientFrame) used by the b2max search. Gradients are in the lab frame.
+double dljpotHe(const double x, const double y, const double z);
 
-void dljpotHe(const double x,const double y,const double z, double *pot, double *dmax, double *dpotx, double *dpoty, double *dpotz);
+double dljpotHe(const double x, const double y, const double z, const MolFrame &F);
 
-double dljpotHe(const double x,const double y,const double z, double *fx, double *fy, double *fz);
+void dljpotHe(const double x, const double y, const double z, double *pot, double *dmax, double *dpotx, double *dpoty, double *dpotz);
+
+void dljpotHe(const double x, const double y, const double z, double *pot, double *dmax, double *dpotx, double *dpoty, double *dpotz, const MolFrame &F);
 
 #endif /* SRC_HEADERS_POTENTIAL_HPP_ */

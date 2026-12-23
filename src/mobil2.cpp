@@ -15,6 +15,7 @@
 #include <headers/constants.hpp>
 #include <headers/rotate.hpp>
 #include <headers/gsang.hpp>
+#include <headers/molframe.hpp>
 #include <headers/mt.h>
 #include <headers/potentialHe.hpp>
 #include <headers/potentialN2.hpp>
@@ -139,6 +140,11 @@ int mobil2(){
     }
     	return 2;
 	}
+
+    // Item P3-B: orientation along x as a matrix (molecule->fx = R * ox), used by the b2max
+    // search. Item P4: atom data in the molecule frame, sorted by cell (built once).
+    frameFromAngles(theta, phi, agamma, orientFrame);
+    if (!setupPotentialData()) return 4;
 
 //   Determine rmax, emax, and r00 along x, y, and z directions
     irn = 1000;
