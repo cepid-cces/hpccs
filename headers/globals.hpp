@@ -39,7 +39,6 @@ extern double mob;
 
 extern double cs;
 
-extern  double hvar, hcvar;
 
 extern  unsigned int numberOfAtoms;
 

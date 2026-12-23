@@ -38,7 +38,7 @@ int mobil2(){
     double *om11st, *om12st, *om13st, *om22st;
     double pot, ayst,term, w, r, rnb,ddd;
     double mom11st, mom12st, mom13st, mom22st;
-	double rxy, rzy, rmax, rmaxx,sdom11st, best, cest;
+	double rxy, rzy, rmax, sdom11st, best, cest;
 	double dbst2, b, bst2, delta, gst, ang;
     double tst, tst3, u2, v, sum, sum1, sum2,temp, temp1;
     double f, dgst, dbst22, gst2, gstt, hold, hold1, hold2;
@@ -72,7 +72,6 @@ int mobil2(){
 
     ihold = 0;
     rmax = 0.0;
-    rmaxx = 0.0;
 
 
 //     determine maximum extent and orientate along x axis
@@ -189,48 +188,76 @@ int mobil2(){
     double (*scatter)(const double, const double) = gsangHe;
     if (gas == 2) scatter = gsangN2;
 
+	/*
+	 * Item P8:
+	 * - the first (fastest) velocity starts at b = B2MAX_START * rmax (rmax = largest distance of an
+	 *   atom from the center of mass) instead of b = 0. Inside the molecule the deflection is large,
+	 *   so the search does not stop there; the old start, int(rmaxx / ro) - 6 with rmaxx = 0, made it
+	 *   run trajectories through the whole molecule (the most expensive ones);
+	 * - the trajectories are calculated in batches of consecutive points, in parallel, and the
+	 *   decisions are taken in the same order as in the serial search, so the result does not
+	 *   depend on the number of threads. The values of cosx calculated beyond the stopping point
+	 *   are restored, because the next velocity reads cosx below its start (as in the serial code).
+	 */
+	const double B2MAX_START = 1.0;
+	const int nbatch = std::max(1, omp_get_max_threads());
+	std::vector<double> bAng(nbatch), bSaved(nbatch), bB2(nbatch);
+
 	for (ig = inp -1; ig >= 0; --ig){
 		gst2 = pgst[ig] * pgst[ig];
 		v = sqrt((gst2 * eo) /(0.5 * mu));
-		ibst = int(rmaxx / ro) - 6;
-		if(ig < inp - 1) ibst = int(b2max[ig + 1] / dbst2) - 6;
-		if(ibst < 0) ibst = 0;
+		const double rstart = B2MAX_START * rmax / ro;
+		int start = (ig == inp - 1) ? int(rstart * rstart / dbst2) - 6 : int(b2max[ig + 1] / dbst2) - 6;
+		if (start < 0) start = 0;
+		// the window of 5 points is first checked at index fillEnd (points before it are only
+		// calculated); for the next velocities the window may use values of the previous one, as
+		// in the serial code (index 5 is the old fixed value)
+		const int fillEnd = (ig == inp - 1) ? start + 5 : 5;
 
-		while(true){
-			while(true){
-				if (ibst >= maxbst){
-					cerr << "Error: b2max search did not converge for velocity point " << (ig + 1)
-					     << " of " << inp << ": the gas is still deflected at b = "
-					     << ro * sqrt(dbst2 * (maxbst - 1)) * 1.0e10 << " A (limit of " << maxbst
-					     << " points; largest distance of an atom from the center of mass = "
-					     << rmax * 1.0e10 << " A)\n";
-					return 1;
-				}
-				bst2 = dbst2 * float(ibst);
-				b = ro * sqrt(bst2);
-				ang = scatter(v,b);
-				cosx[ibst] = 1.0 - cos(ang);
-				if(ibst < 5){
-				   ibst++;
-				}else{break;}
+		int found = -1, next = start;
+		while (found < 0){
+			const int m = std::min(nbatch, maxbst - next);
+			if (m <= 0){
+				cerr << "Error: b2max search did not converge for velocity point " << (ig + 1)
+				     << " of " << inp << ": the gas is still deflected at b = "
+				     << ro * sqrt(dbst2 * (maxbst - 1)) * 1.0e10 << " A (limit of " << maxbst
+				     << " points; largest distance of an atom from the center of mass = "
+				     << rmax * 1.0e10 << " A)\n";
+				return 1;
 			}
-
-			if(cosx[ibst] < cmin && cosx[ibst-1] < cmin &&
-				cosx[ibst-2] < cmin && cosx[ibst-3] < cmin &&
-				cosx[ibst-4] < cmin){
-					b2max[ig] = float(ibst-5) * dbst2;
-					do {
-						b2max[ig] += dbst22;
-						b = ro * sqrt(b2max[ig]);
-						ang = scatter(v,b);
-					}while (1.0 - cos(ang) > cmin);
-
+			for (int k = 0; k < m; k++) bSaved[k] = cosx[next + k];
+			#pragma omp parallel for schedule(dynamic, 1)
+			for (int k = 0; k < m; k++){
+				const double bk = ro * sqrt(dbst2 * float(next + k));
+				cosx[next + k] = 1.0 - cos(scatter(v, bk));
+			}
+			for (int k = 0; k < m; k++){
+				const int i = next + k;
+				if (i >= fillEnd && cosx[i] < cmin && cosx[i - 1] < cmin && cosx[i - 2] < cmin
+				    && cosx[i - 3] < cmin && cosx[i - 4] < cmin){
+					found = i;
+					for (int r = k + 1; r < m; r++) cosx[next + r] = bSaved[r];   // as if never calculated
 					break;
-				}else{
-					ibst++;      // checked at the top of the inner loop
 				}
 			}
+			next += m;
 		}
+		ibst = found;
+
+		// refinement: first b^2 = (found - 5) dbst2 + n dbst22 (n = 1, 2, ...) with a negligible
+		// deflection; the values of b^2 are accumulated as in the serial code
+		// (volatile: with -ffast-math the compiler would otherwise turn the sum into
+		// b2 + (k+1) dbst22, which rounds differently from the serial accumulation)
+		volatile double b2cur = float(found - 5) * dbst2;
+		bool done = false;
+		while (!done){
+			for (int k = 0; k < nbatch; k++){ b2cur = b2cur + dbst22; bB2[k] = b2cur; }
+			#pragma omp parallel for schedule(dynamic, 1)
+			for (int k = 0; k < nbatch; k++) bAng[k] = 1.0 - cos(scatter(v, ro * sqrt(bB2[k])));
+			for (int k = 0; k < nbatch; k++)
+				if (!(bAng[k] > cmin)){ b2max[ig] = bB2[k]; done = true; break; }
+		}
+	}
 
 
 /*

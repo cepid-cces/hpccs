@@ -19,7 +19,7 @@
 #include <cmath>
 
 template <int GAS>
-double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double array[6][6], double q[6]){
+double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double array[6][6], double q[6], double *phvar, double *phcvar){
 
 /*
  * Integration subroutine - uses 5th order runge-kutta-gill to
@@ -52,7 +52,7 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
 			for (int i = 0; i < 5; i++){
                 array[5][j] += ampc[i] * array[i][j];
 			}
-            w[j] += (array[5][j] * hvar);
+            w[j] += (array[5][j] * *phvar);
         }
     	tim += dt;
         deriv<GAS>(w,dw);
@@ -63,7 +63,7 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
                 array[5][j] += array[i][j] * amcc[i];
             }
             array[4][j] = savdw[j];
-            w[j] = savw[j] + hcvar * (array[4][j] + array[5][j]);
+            w[j] = savw[j] + *phcvar * (array[4][j] + array[5][j]);
         }
         deriv<GAS>(w,dw);
     }else if (l > -1){
@@ -105,8 +105,8 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
         	for (j = 0; j < 6; j++){
                 q[j] = 0.0;
         	}
-            hvar = dt * var;
-            hcvar = dt * cvar;
+            *phvar = dt * var;
+            *phcvar = dt * cvar;
             dt = 0.5 * dt;
             l++;
 
@@ -358,8 +358,8 @@ void deriv(double *w,double *dw, const MolFrame &F){
 }
 
 // Explicit instantiations for He (1) and N2 (2), item P6
-template double diffeq<1>(int, double, double, double[6], double[10], double[6][6], double[6]);
-template double diffeq<2>(int, double, double, double[6], double[10], double[6][6], double[6]);
+template double diffeq<1>(int, double, double, double[6], double[10], double[6][6], double[6], double *, double *);
+template double diffeq<2>(int, double, double, double[6], double[10], double[6][6], double[6], double *, double *);
 template double diffeq<1>(int, double, double, double[6], double[10], double[6][6], double[6], const MolFrame &, double *, double *);
 template double diffeq<2>(int, double, double, double[6], double[10], double[6][6], double[6], const MolFrame &, double *, double *);
 template void deriv<1>(double *, double *);

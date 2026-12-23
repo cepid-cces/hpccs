@@ -552,8 +552,9 @@ double gsangHe(const double v,const double x){
     double den, iymin, top, num, ymax, etot, ymin;
     double tim, ang, erat;
 
-    hvar = 0.0;
-    hcvar = 0.0;
+    // item P8: integrator state local to the trajectory (was the globals hvar, hcvar), so that
+    // the b2max search can run trajectories in parallel
+    double phvar = 0.0, phcvar = 0.0;
     vy = -v;
     vx = 0.0;
     vz = 0.0;
@@ -641,7 +642,7 @@ double gsangHe(const double v,const double x){
     l = -1;
 
     do{
-    	tim = diffeq<1>(l,tim,dt,w,dw,array, q);
+    	tim = diffeq<1>(l,tim,dt,w,dw,array,q, &phvar, &phcvar);
     	l = dw[8];
     	dt = dw[9];
     	nw++;
@@ -662,7 +663,7 @@ double gsangHe(const double v,const double x){
 //  check if the trajectory is finished
     while (dmax < romax){
     		do{
-    		    tim = diffeq<1>(l,tim,dt,w,dw,array,q);
+    		    tim = diffeq<1>(l,tim,dt,w,dw,array,q, &phvar, &phcvar);
     		    l = dw[8];
     		    dt = dw[9];
     		   	nw++;
@@ -691,7 +692,7 @@ double gsangHe(const double v,const double x){
 
     while(fabs(pot / e0) > sw1 || ns < 50){
     	  do{
-    	    	tim = diffeq<1>(l,tim,dt,w,dw,array,q);
+    	    	tim = diffeq<1>(l,tim,dt,w,dw,array,q, &phvar, &phcvar);
     	    	l = dw[8];
     	    	dt = dw[9];
     	    	nw++;
@@ -713,7 +714,7 @@ double gsangHe(const double v,const double x){
     	//  check if the trajectory is finished
     	    while (dmax < romax){
     	    		do{
-    	    		    tim = diffeq<1>(l,tim,dt,w,dw,array,q);
+    	    		    tim = diffeq<1>(l,tim,dt,w,dw,array,q, &phvar, &phcvar);
     	    		    l = dw[8];
     	    		    dt = dw[9];
     	    		   	nw++;
@@ -790,8 +791,9 @@ double gsangN2(const double v,const double x){
     double den, iymin, top, num, ymax, etot, ymin;
     double tim, ang, erat;
 
-    hvar = 0.0;
-    hcvar = 0.0;
+    // item P8: integrator state local to the trajectory (was the globals hvar, hcvar), so that
+    // the b2max search can run trajectories in parallel
+    double phvar = 0.0, phcvar = 0.0;
     vy = -v;
     vx = 0.0;
     vz = 0.0;
@@ -876,7 +878,7 @@ double gsangN2(const double v,const double x){
     l = -1;
 
     do{
-    	tim = diffeq<2>(l,tim,dt,w,dw,array, q);
+    	tim = diffeq<2>(l,tim,dt,w,dw,array,q, &phvar, &phcvar);
     	l = dw[8];
     	dt = dw[9];
     	nw++;
@@ -897,7 +899,7 @@ double gsangN2(const double v,const double x){
 //  check if the trajectory is finished
     while (dmax < romax){
     		do{
-    		    tim = diffeq<2>(l,tim,dt,w,dw,array,q);
+    		    tim = diffeq<2>(l,tim,dt,w,dw,array,q, &phvar, &phcvar);
     		    l = dw[8];
     		    dt = dw[9];
     		   	nw++;
@@ -926,7 +928,7 @@ double gsangN2(const double v,const double x){
 
     while(fabs(pot / e0) > sw1 || ns < 50){
     	  do{
-    	    	tim = diffeq<2>(l,tim,dt,w,dw,array,q);
+    	    	tim = diffeq<2>(l,tim,dt,w,dw,array,q, &phvar, &phcvar);
     	    	l = dw[8];
     	    	dt = dw[9];
     	    	nw++;
@@ -948,7 +950,7 @@ double gsangN2(const double v,const double x){
     	//  check if the trajectory is finished
     	    while (dmax < romax){
     	    		do{
-    	    		    tim = diffeq<2>(l,tim,dt,w,dw,array,q);
+    	    		    tim = diffeq<2>(l,tim,dt,w,dw,array,q, &phvar, &phcvar);
     	    		    l = dw[8];
     	    		    dt = dw[9];
     	    		   	nw++;

@@ -38,7 +38,6 @@ double mob;
 
 double cs;
 
-double hvar, hcvar;
 
 unsigned int numberOfAtoms;
 

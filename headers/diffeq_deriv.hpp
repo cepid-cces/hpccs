@@ -26,7 +26,7 @@ template <int GAS>
 void deriv(double *w,double *dw, const MolFrame &F);
 
 template <int GAS>
-double diffeq(int l, double tim, double dt, double w[6], double dw[10], double array[6][6], double q[6]);
+double diffeq(int l, double tim, double dt, double w[6], double dw[10], double array[6][6], double q[6], double *phvar, double *phcvar);
 
 template <int GAS>
 void deriv(double *w, double *dw);
