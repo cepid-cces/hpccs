@@ -18,6 +18,7 @@
 #include <headers/potentialN2.hpp>
 #include <cmath>
 
+template <int GAS>
 double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double array[6][6], double q[6]){
 
 /*
@@ -54,7 +55,7 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
             w[j] += (array[5][j] * hvar);
         }
     	tim += dt;
-        deriv(w,dw);
+        deriv<GAS>(w,dw);
         for (j = 0; j < 6; j++){
             array[5][j] = acst * dw[j];
             for (i = 0; i < 4; i++){
@@ -64,7 +65,7 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
             array[4][j] = savdw[j];
             w[j] = savw[j] + hcvar * (array[4][j] + array[5][j]);
         }
-        deriv(w,dw);
+        deriv<GAS>(w,dw);
     }else if (l > -1){
            l++;
 
@@ -75,8 +76,8 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
 
        for (k = 0; k < 2; k++){
             for (j = 0; j < 4; j++){
-                if (pow(-1,j+1) > 0) tim += 0.5 * dt;
-                deriv(w,dw);
+                if (j & 1) tim += 0.5 * dt;
+                deriv<GAS>(w,dw);
                 for (i = 0; i < 6; i++){
                     dw[i] *= dt;
                 }
@@ -86,7 +87,7 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
                     q[i] += 3.0 * r + c[j] * dw[i];
                 }
             }
-            deriv(w,dw);
+            deriv<GAS>(w,dw);
        }
 
 
@@ -116,8 +117,8 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
 
 			for (k = 0; k < 2; k++){
 				for (j = 0; j < 4; j++){
-						if (pow(-1,j+1) > 0) tim += 0.5 * dt;
-						deriv(w,dw);
+						if (j & 1) tim += 0.5 * dt;
+						deriv<GAS>(w,dw);
 						for (i = 0; i < 6; i++){
 							dw[i] *= dt;
 						}
@@ -127,7 +128,7 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
 							q[i] += 3.0 * r + c[j] * dw[i];
 						}
 				}
-					deriv(w,dw);
+					deriv<GAS>(w,dw);
 			}
 
 				if (l - 6 < -1){
@@ -146,6 +147,7 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
 		return tim;
 	}
 
+template <int GAS>
 void deriv(double *w,double *dw){
 
 	double pot, dmax, dpotx, dpoty, dpotz;
@@ -172,8 +174,9 @@ void deriv(double *w,double *dw){
  */
 
 /*   These are analytical derivatives. */
-    if (gas == 2) dljpotN2(w[0],w[2],w[4], &pot, &dmax, &dpotx, &dpoty, &dpotz);
-    if (gas == 1) dljpotHe(w[0],w[2],w[4], &pot, &dmax, &dpotx, &dpoty, &dpotz);
+    // item P6: the gas is a template parameter (GAS = 1 He, 2 N2), no test at each step
+    if (GAS == 2) dljpotN2(w[0],w[2],w[4], &pot, &dmax, &dpotx, &dpoty, &dpotz);
+    else dljpotHe(w[0],w[2],w[4], &pot, &dmax, &dpotx, &dpoty, &dpotz);
 
      dw[1] = -dpotx;
      dw[3] = -dpoty;
@@ -184,6 +187,7 @@ void deriv(double *w,double *dw){
 
 }
 
+template <int GAS>
 double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double array[6][6], double q[6], const MolFrame &F, double *phvar, double *phcvar){
 
 /*
@@ -218,7 +222,7 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
             w[j] += (array[5][j] * *phvar);
         }
     	tim += dt;
-        deriv(w,dw,F);
+        deriv<GAS>(w,dw,F);
         for (j = 0; j < 6; j++){
             array[5][j] = acst * dw[j];
             for (i = 0; i < 4; i++){
@@ -228,7 +232,7 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
             array[4][j] = savdw[j];
             w[j] = savw[j] + *phcvar * (array[4][j] + array[5][j]);
         }
-        deriv(w,dw,F);
+        deriv<GAS>(w,dw,F);
     }else if (l > -1){
            l++;
 //
@@ -239,8 +243,8 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
 //
        for (k = 0; k < 2; k++){
             for (j = 0; j < 4; j++){
-                if (pow(-1,j+1) > 0) tim += 0.5 * dt;
-                deriv(w,dw,F);
+                if (j & 1) tim += 0.5 * dt;
+                deriv<GAS>(w,dw,F);
                 for (i = 0; i < 6; i++){
                     dw[i] *= dt;
 
@@ -251,7 +255,7 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
                 	q[i] += 3.0 * r + c[j] * dw[i];
                 }
             }
-            deriv(w,dw,F);
+            deriv<GAS>(w,dw,F);
        }
 
 
@@ -282,8 +286,8 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
 
 			for (k = 0; k < 2; k++){
 				for (j = 0; j < 4; j++){
-						if (pow(-1,j+1) > 0) tim += 0.5 * dt;
-						deriv(w,dw,F);
+						if (j & 1) tim += 0.5 * dt;
+						deriv<GAS>(w,dw,F);
 						for (i = 0; i < 6; i++){
 							dw[i] *= dt;
 						}
@@ -293,7 +297,7 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
 							q[i] += 3.0 * r + c[j] * dw[i];
 						}
 				}
-				 deriv(w,dw,F);
+				 deriv<GAS>(w,dw,F);
 			}
 
 				if (l - 6 < -1){
@@ -312,6 +316,7 @@ double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double 
 		return tim;
 	}
 
+template <int GAS>
 void deriv(double *w,double *dw, const MolFrame &F){
 
 	double pot, dmax, dpotx, dpoty, dpotz;
@@ -338,8 +343,9 @@ void deriv(double *w,double *dw, const MolFrame &F){
  */
 
 /*   These are analytical derivatives. */
-     if (gas == 2) dljpotN2(w[0],w[2],w[4], &pot, &dmax, &dpotx, &dpoty, &dpotz, F);
-     if (gas == 1) dljpotHe(w[0],w[2],w[4], &pot, &dmax, &dpotx, &dpoty, &dpotz, F);
+     // item P6: the gas is a template parameter (GAS = 1 He, 2 N2), no test at each step
+     if (GAS == 2) dljpotN2(w[0],w[2],w[4], &pot, &dmax, &dpotx, &dpoty, &dpotz, F);
+     else dljpotHe(w[0],w[2],w[4], &pot, &dmax, &dpotx, &dpoty, &dpotz, F);
 
 
      dw[1] = -dpotx;
@@ -350,3 +356,13 @@ void deriv(double *w,double *dw, const MolFrame &F){
 
 
 }
+
+// Explicit instantiations for He (1) and N2 (2), item P6
+template double diffeq<1>(int, double, double, double[6], double[10], double[6][6], double[6]);
+template double diffeq<2>(int, double, double, double[6], double[10], double[6][6], double[6]);
+template double diffeq<1>(int, double, double, double[6], double[10], double[6][6], double[6], const MolFrame &, double *, double *);
+template double diffeq<2>(int, double, double, double[6], double[10], double[6][6], double[6], const MolFrame &, double *, double *);
+template void deriv<1>(double *, double *);
+template void deriv<2>(double *, double *);
+template void deriv<1>(double *, double *, const MolFrame &);
+template void deriv<2>(double *, double *, const MolFrame &);

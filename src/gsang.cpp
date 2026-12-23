@@ -135,13 +135,13 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	    tim = 0.0;
 
 	//  initialize the time derivatives of the coordinates and momenta
-	    deriv(w,dw,F);
+	    deriv<1>(w,dw,F);
 	    ns = 0;
 	    nw = 0;
 	    l = -1;
 
 	    do{
-	    	tim = diffeq(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
+	    	tim = diffeq<1>(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
 	    	l = dw[8];
 	    	dt = dw[9];
 	    	nw++;
@@ -168,7 +168,7 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	//  check if the trajectory is finished
 	    while (dmax < romax){
 			do{
-				tim = diffeq(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
+				tim = diffeq<1>(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
 				l = dw[8];
 				dt = dw[9];
 				nw++;
@@ -201,7 +201,7 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 
 	    while(fabs(pot / e0) > sw1 || ns < 50){
 	    	  do{
-	    		  tim = diffeq(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
+	    		  tim = diffeq<1>(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
 	    	    	l = dw[8];
 	    	    	dt = dw[9];
 	    	    	nw++;
@@ -226,7 +226,7 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	    	//  check if the trajectory is finished
 	    	    while (dmax < romax){
 	    	    		do{
-	    	    			tim = diffeq(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
+	    	    			tim = diffeq<1>(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
 	    	    		    l = dw[8];
 	    	    		    dt = dw[9];
 	    	    		   	nw++;
@@ -387,13 +387,13 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    tim = 0.0;
 
 	//  initialize the time derivatives of the coordinates and momenta
-	    deriv(w,dw,F);
+	    deriv<2>(w,dw,F);
 	    ns = 0;
 	    nw = 0;
 	    l = -1;
 
 	    do{
-	    	tim = diffeq(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
+	    	tim = diffeq<2>(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
 	    	l = dw[8];
 	    	dt = dw[9];
 	    	nw++;
@@ -420,7 +420,7 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	//  check if the trajectory is finished
 	    while (dmax < romax){
 			do{
-				tim = diffeq(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
+				tim = diffeq<2>(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
 				l = dw[8];
 				dt = dw[9];
 				nw++;
@@ -453,7 +453,7 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 
 	    while(fabs(pot / e0) > sw1 || ns < 50){
 	    	  do{
-	    		  tim = diffeq(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
+	    		  tim = diffeq<2>(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
 	    	    	l = dw[8];
 	    	    	dt = dw[9];
 	    	    	nw++;
@@ -478,7 +478,7 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    	//  check if the trajectory is finished
 	    	    while (dmax < romax){
 	    	    		do{
-	    	    			tim = diffeq(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
+	    	    			tim = diffeq<2>(l,tim,dt,w,dw,array, q, F, &phvar, &phcvar);
 	    	    		    l = dw[8];
 	    	    		    dt = dw[9];
 	    	    		   	nw++;
@@ -635,13 +635,13 @@ double gsangHe(const double v,const double x){
     tim = 0.0;
 
 //  initialize the time derivatives of the coordinates and momenta
-    deriv(w,dw);
+    deriv<1>(w,dw);
     ns = 0;
     nw = 0;
     l = -1;
 
     do{
-    	tim = diffeq(l,tim,dt,w,dw,array, q);
+    	tim = diffeq<1>(l,tim,dt,w,dw,array, q);
     	l = dw[8];
     	dt = dw[9];
     	nw++;
@@ -662,7 +662,7 @@ double gsangHe(const double v,const double x){
 //  check if the trajectory is finished
     while (dmax < romax){
     		do{
-    		    tim = diffeq(l,tim,dt,w,dw,array,q);
+    		    tim = diffeq<1>(l,tim,dt,w,dw,array,q);
     		    l = dw[8];
     		    dt = dw[9];
     		   	nw++;
@@ -691,7 +691,7 @@ double gsangHe(const double v,const double x){
 
     while(fabs(pot / e0) > sw1 || ns < 50){
     	  do{
-    	    	tim = diffeq(l,tim,dt,w,dw,array,q);
+    	    	tim = diffeq<1>(l,tim,dt,w,dw,array,q);
     	    	l = dw[8];
     	    	dt = dw[9];
     	    	nw++;
@@ -713,7 +713,7 @@ double gsangHe(const double v,const double x){
     	//  check if the trajectory is finished
     	    while (dmax < romax){
     	    		do{
-    	    		    tim = diffeq(l,tim,dt,w,dw,array,q);
+    	    		    tim = diffeq<1>(l,tim,dt,w,dw,array,q);
     	    		    l = dw[8];
     	    		    dt = dw[9];
     	    		   	nw++;
@@ -870,13 +870,13 @@ double gsangN2(const double v,const double x){
     tim = 0.0;
 
 //  initialize the time derivatives of the coordinates and momenta
-    deriv(w,dw);
+    deriv<2>(w,dw);
     ns = 0;
     nw = 0;
     l = -1;
 
     do{
-    	tim = diffeq(l,tim,dt,w,dw,array, q);
+    	tim = diffeq<2>(l,tim,dt,w,dw,array, q);
     	l = dw[8];
     	dt = dw[9];
     	nw++;
@@ -897,7 +897,7 @@ double gsangN2(const double v,const double x){
 //  check if the trajectory is finished
     while (dmax < romax){
     		do{
-    		    tim = diffeq(l,tim,dt,w,dw,array,q);
+    		    tim = diffeq<2>(l,tim,dt,w,dw,array,q);
     		    l = dw[8];
     		    dt = dw[9];
     		   	nw++;
@@ -926,7 +926,7 @@ double gsangN2(const double v,const double x){
 
     while(fabs(pot / e0) > sw1 || ns < 50){
     	  do{
-    	    	tim = diffeq(l,tim,dt,w,dw,array,q);
+    	    	tim = diffeq<2>(l,tim,dt,w,dw,array,q);
     	    	l = dw[8];
     	    	dt = dw[9];
     	    	nw++;
@@ -948,7 +948,7 @@ double gsangN2(const double v,const double x){
     	//  check if the trajectory is finished
     	    while (dmax < romax){
     	    		do{
-    	    		    tim = diffeq(l,tim,dt,w,dw,array,q);
+    	    		    tim = diffeq<2>(l,tim,dt,w,dw,array,q);
     	    		    l = dw[8];
     	    		    dt = dw[9];
     	    		   	nw++;

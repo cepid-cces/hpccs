@@ -8,6 +8,13 @@
 #  For Debug CCFLAGS= -g -O3 -std=c++0x -fopenmp -march=native -fma -mtune=native -ffast-math -fopt-info-vec-optimized
 SRC_DIR=src
 CCFLAGS= -O3 -std=c++0x -fopenmp -mtune=native -march=native -mfma -ffast-math
+# Item P6: optional link-time optimization (make LTO=1). It allows inlining across files
+# (potential into deriv) but gave no measurable gain (< 1 %) and changes the rounding, so it
+# is off by default.
+LTO ?= 0
+ifeq ($(LTO),1)
+CCFLAGS += -flto=auto
+endif
 INC_DIR = ${HOME}/HPCCS
 CC=g++
 LDFLAGS=
