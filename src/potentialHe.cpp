@@ -117,7 +117,6 @@ void dljpotHe(const double x,const double y,const double z, double *pot, double 
    	double xx, xx2, yy, yy2, zz, zz2;
     double e00, de00x, de00y, de00z, dmaxx, eox4;
     double sum1, sum2, sum3, sum4, sum5, sum6;
-    double *rxyz_vec __attribute__((aligned(16)));
 
     double rx = 0.0, ry = 0.0, rz = 0.0;
     e00 = 0.0;
@@ -131,7 +130,6 @@ void dljpotHe(const double x,const double y,const double z, double *pot, double 
     sum5 = 0.0;
     sum6 = 0.0;
     dmaxx = 2.0 * romax;
-    rxyz_vec = new double[numberOfAtoms];
 
 	#if defined(__INTEL_COMPILER)
     #pragma vector aligned
@@ -146,7 +144,8 @@ void dljpotHe(const double x,const double y,const double z, double *pot, double 
 		zz2 = zz * zz;
         rxyz[0] = xx2 + yy2 + zz2;
         rxyz[1] = sqrt(rxyz[0]);
-        rxyz_vec[iatom] = rxyz[1];
+        // item P1: smallest gas-atom distance in the same loop (no temporary array)
+        if (rxyz[1] < dmaxx) dmaxx = rxyz[1];
         rxyz[2] = rxyz[0] * rxyz[1];
         rxyz[3] = rxyz[2] * rxyz[0];
         rxyz[4] = rxyz[3] * rxyz[1];
@@ -177,14 +176,7 @@ void dljpotHe(const double x,const double y,const double z, double *pot, double 
 		sum5 += yy * zz * rxyz5i;
 		sum6 += rxyz3i + (zz2 * rxyz5i);
 }
-	#if defined(__INTEL_COMPILER)
-    #pragma vector aligned
-	#endif
-    for (unsigned int iatom = 0; iatom < numberOfAtoms; ++iatom){
-    	if(rxyz_vec[iatom] < dmaxx)  dmaxx = rxyz_vec[iatom];
-    }
     *dmax = dmaxx;
-    delete[] rxyz_vec;
     *pot = e00 - (dipol * ((rx * rx) + (ry * ry) + (rz * rz)));
     *dpotx = de00x -(dipol * ((2.0 * rx * sum1) + (2.0 * ry * sum2) + (2.0 * rz * sum3)));
     *dpoty = de00y -(dipol * ((2.0 * rx * sum2) + (2.0 * ry * sum4) + (2.0 * rz * sum5)));
@@ -199,7 +191,6 @@ void dljpotHe(const double x,const double y,const double z, double *pot, double 
     double rx, ry, rz, e00, de00, de00x, de00y, de00z;
     double sum1, sum2, sum3, sum4, sum5, sum6, dmaxx, eox4;
     double xx, xx2, yy, yy2, zz, zz2, rxyz3i, rxyz5i;
-    double *rxyz_vec __attribute__((aligned(16)));
 
     rx = 0.0;
     ry = 0.0;
@@ -215,7 +206,6 @@ void dljpotHe(const double x,const double y,const double z, double *pot, double 
     sum5 = 0.0;
     sum6 = 0.0;
     dmaxx = 2.0 * romax;
-    rxyz_vec = new double[numberOfAtoms];
 	#if defined(__INTEL_COMPILER)
     #pragma vector aligned
 	#endif
@@ -228,7 +218,8 @@ void dljpotHe(const double x,const double y,const double z, double *pot, double 
 		zz2 = zz * zz;
         rxyz[0] = xx2 + yy2 + zz2;
         rxyz[1] = sqrt(rxyz[0]);
-        rxyz_vec[iatom] = rxyz[1];
+        // item P1: smallest gas-atom distance in the same loop (no temporary array)
+        if (rxyz[1] < dmaxx) dmaxx = rxyz[1];
         rxyz[2] = rxyz[0] * rxyz[1];
         rxyz[3] = rxyz[2] * rxyz[0];
         rxyz[4] = rxyz[3] * rxyz[1];
@@ -262,14 +253,7 @@ void dljpotHe(const double x,const double y,const double z, double *pot, double 
 
 
 }
-	#if defined(__INTEL_COMPILER)
-    #pragma vector aligned
-	#endif
-    for (unsigned int iatom = 0; iatom < numberOfAtoms; ++iatom){
-        	if(rxyz_vec[iatom] < dmaxx)  dmaxx = rxyz_vec[iatom];
-    }
     *dmax = dmaxx;
-    delete[] rxyz_vec;
     *pot = e00 - (dipol * ((rx * rx) + (ry * ry) + (rz * rz)));
     *dpotx = de00x -(dipol * ((2.0 * rx * sum1) + (2.0 * ry * sum2) + (2.0 * rz * sum3)));
     *dpoty = de00y -(dipol * ((2.0 * rx * sum2) + (2.0 * ry * sum4) + (2.0 * rz * sum5)));

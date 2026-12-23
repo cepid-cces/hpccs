@@ -19,6 +19,7 @@
 #include <headers/rotate.hpp>
 #include <headers/gsang.hpp>
 #include <iostream>
+#include <vector>
 #include <cmath>
 #if defined(__INTEL_COMPILER)
 #include <aligned_new>
@@ -49,9 +50,17 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	    double *fy __attribute__((aligned(16)));
 	    double *fz __attribute__((aligned(16)));
 	    double phvar, phcvar;
-	    fx = new double[totalAtoms];
-	    fy = new double[totalAtoms];
-	    fz = new double[totalAtoms];
+	    // item P1: per-thread buffers for the rotated coordinates, allocated once and
+	    // reused by every trajectory of the thread (no allocation per trajectory)
+	    static thread_local std::vector<double> bufx, bufy, bufz;
+	    if (bufx.size() < totalAtoms){
+	        bufx.resize(totalAtoms);
+	        bufy.resize(totalAtoms);
+	        bufz.resize(totalAtoms);
+	    }
+	    fx = bufx.data();
+	    fy = bufy.data();
+	    fz = bufz.data();
 
 	    rotate(rnt,rnp,rng,fx,fy,fz);
 
@@ -118,9 +127,6 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	    	       *status = TRAJ_NOT_STARTED;
 	    	       ang = 0.0;
 	    	       erat = 1.000;
-	    	       delete[] fx;
-	    	       delete[] fy;
-	    	       delete[] fz;
 	    	       return ang;
 	    	    }
 
@@ -167,9 +173,6 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	        // item 1.4: report the step limit; pi/2 (MOBCAL convention) is only
 	        // accepted if energy is conserved, otherwise it is an energy failure
 	        *status = (erat < 1.01 && erat > 0.99) ? TRAJ_STEP_LIMIT : TRAJ_ENERGY_FAIL;
-	        delete[] fx;
-	        delete[] fy;
-	        delete[] fz;
 	        return ang;
 	    }
 
@@ -193,9 +196,6 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 					// item 1.4: report the step limit; pi/2 (MOBCAL convention) is only
 					// accepted if energy is conserved, otherwise it is an energy failure
 					*status = (erat < 1.01 && erat > 0.99) ? TRAJ_STEP_LIMIT : TRAJ_ENERGY_FAIL;
-					delete[] fx;
-					delete[] fy;
-					delete[] fz;
 					return ang;
 				}
 	    }
@@ -231,9 +231,6 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	    	        // item 1.4: report the step limit; pi/2 (MOBCAL convention) is only
 	    	        // accepted if energy is conserved, otherwise it is an energy failure
 	    	        *status = (erat < 1.01 && erat > 0.99) ? TRAJ_STEP_LIMIT : TRAJ_ENERGY_FAIL;
-	    	        delete[] fx;
-	    	        delete[] fy;
-	    	        delete[] fz;
 	    	        return ang;
 	    	    }
 
@@ -257,9 +254,6 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	    	    		        // item 1.4: report the step limit; pi/2 (MOBCAL convention) is only
 	    	    		        // accepted if energy is conserved, otherwise it is an energy failure
 	    	    		        *status = (erat < 1.01 && erat > 0.99) ? TRAJ_STEP_LIMIT : TRAJ_ENERGY_FAIL;
-	    	    		        delete[] fx;
-	    	    		        delete[] fy;
-	    	    		        delete[] fz;
 	    	    		        return ang;
 	    	    		    }
 	    	    }
@@ -292,9 +286,6 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	    //cout << scientific << erat << "\n";
 	    // item 1.3: the caller decides what to do with a failed trajectory
 	    *status = (erat < 1.01 && erat > 0.99) ? TRAJ_OK : TRAJ_ENERGY_FAIL;
-	    delete[] fx;
-	    delete[] fy;
-	    delete[] fz;
 	    return ang;
 }
 
@@ -317,9 +308,17 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    double *fz __attribute__((aligned(16)));
 	    double phvar, phcvar;
 
-	    fx = new double[totalAtoms];
-	    fy = new double[totalAtoms];
-	    fz = new double[totalAtoms];
+	    // item P1: per-thread buffers for the rotated coordinates, allocated once and
+	    // reused by every trajectory of the thread (no allocation per trajectory)
+	    static thread_local std::vector<double> bufx, bufy, bufz;
+	    if (bufx.size() < totalAtoms){
+	        bufx.resize(totalAtoms);
+	        bufy.resize(totalAtoms);
+	        bufz.resize(totalAtoms);
+	    }
+	    fx = bufx.data();
+	    fy = bufy.data();
+	    fz = bufz.data();
 
 	    rotate(rnt,rnp,rng,fx,fy,fz);
 
@@ -394,9 +393,6 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    	       *status = TRAJ_NOT_STARTED;
 	    	       ang = 0.0;
 	    	       erat = 1.000;
-	    	       delete[] fx;
-	    	       delete[] fy;
-	    	       delete[] fz;
 	    	       return ang;
 	    	    }
 	    	}while(fabs(pot / e0) < sw1);
@@ -440,9 +436,6 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	        // item 1.4: report the step limit; pi/2 (MOBCAL convention) is only
 	        // accepted if energy is conserved, otherwise it is an energy failure
 	        *status = (erat < 1.01 && erat > 0.99) ? TRAJ_STEP_LIMIT : TRAJ_ENERGY_FAIL;
-	        delete[] fx;
-	        delete[] fy;
-	        delete[] fz;
 	        return ang;
 	    }
 
@@ -466,9 +459,6 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 					// item 1.4: report the step limit; pi/2 (MOBCAL convention) is only
 					// accepted if energy is conserved, otherwise it is an energy failure
 					*status = (erat < 1.01 && erat > 0.99) ? TRAJ_STEP_LIMIT : TRAJ_ENERGY_FAIL;
-					delete[] fx;
-					delete[] fy;
-					delete[] fz;
 					return ang;
 				}
 	    }
@@ -504,9 +494,6 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    	        // item 1.4: report the step limit; pi/2 (MOBCAL convention) is only
 	    	        // accepted if energy is conserved, otherwise it is an energy failure
 	    	        *status = (erat < 1.01 && erat > 0.99) ? TRAJ_STEP_LIMIT : TRAJ_ENERGY_FAIL;
-	    	        delete[] fx;
-	    	        delete[] fy;
-	    	        delete[] fz;
 	    	        return ang;
 	    	    }
 
@@ -530,9 +517,6 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    	    		        // item 1.4: report the step limit; pi/2 (MOBCAL convention) is only
 	    	    		        // accepted if energy is conserved, otherwise it is an energy failure
 	    	    		        *status = (erat < 1.01 && erat > 0.99) ? TRAJ_STEP_LIMIT : TRAJ_ENERGY_FAIL;
-	    	    		        delete[] fx;
-	    	    		        delete[] fy;
-	    	    		        delete[] fz;
 	    	    		        return ang;
 	    	    		    }
 	    	    }
@@ -565,9 +549,6 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    //cout << scientific << erat << "\n";
 	    // item 1.3: the caller decides what to do with a failed trajectory
 	    *status = (erat < 1.01 && erat > 0.99) ? TRAJ_OK : TRAJ_ENERGY_FAIL;
-	    delete[] fx;
-	    delete[] fy;
-	    delete[] fz;
 	    return ang;
 }
 
