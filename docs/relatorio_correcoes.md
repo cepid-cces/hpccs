@@ -1,6 +1,6 @@
 # Relatório de correções do HPCCS
 
-**Branch:** `robustness`
+**Branch:** `robustness` (seções 1 a 19) e `cmake` (seção 20)
 **Referência:** os números dos itens seguem o [relatório de análise](relatorio_analise_hpccs.md).
 **Testes:** todos rodaram em cópias temporárias do código, fora do repositório.
 
@@ -20,9 +20,10 @@
 | P3-A | Rotação da molécula por coordenadas polares (3 `sqrt`, 3 `acos`, 3 `cos`, 3 `sin` por átomo e por trajetória) | Desempenho / precisão | ✅ Feito e verificado (seção 14): matriz 3×3, rotação ~20× mais rápida e precisa até 1e-15; tempo total sem mudança mensurável |
 | P3-B / P4 | A molécula inteira era rotacionada a cada trajetória, e cada avaliação do potencial somava todos os termos sobre todos os átomos | Desempenho | ✅ Feito e verificado (seção 15): molécula fixa, laços vetorizados (modo exato 1,2 a 2,1× mais rápido, CCS igual ou dentro do arredondamento) e corte opcional com octree (campo 9 do `config.in`; 10_4avt: He 3×, N₂ 10,8× mais rápido; CCS dentro do erro estatístico onde foi possível medir) |
 | P5 | O laço exato do He só vetorizava com `-ffast-math`; `fmin`/`fmax` impediam a vetorização sem essa flag; 24 `#pragma vector aligned` sem efeito e arriscados no compilador Intel | Desempenho | ✅ Feito e verificado (seção 16): He com a mesma velocidade com ou sem `-ffast-math` (sem a flag, ubiquitina 15,6 s → 4,8 s); arrays alinhados em 64 bytes (até 7 %); CCS igual ou dentro do arredondamento |
-| P6 | Potencial em outro arquivo (sem inlining), teste do gás a cada passo, `pow(-1, j+1)` no integrador | Desempenho | ✅ Feito e verificado (seção 17): templates por gás e `j & 1`, CCS idêntica; LTO opcional (`make LTO=1`) e PGO descartado, porque nenhum dos dois acelerou de forma mensurável (ganho < 1 %; PGO 7–9 % mais lento) |
+| P6 | Potencial em outro arquivo (sem inlining), teste do gás a cada passo, `pow(-1, j+1)` no integrador | Desempenho | ✅ Feito e verificado (seção 17): templates por gás e `j & 1`, CCS idêntica; LTO opcional (hoje `-DHPCCS_LTO=ON`, seção 20) e PGO descartado, porque nenhum dos dois acelerou de forma mensurável (ganho < 1 %; PGO 7–9 % mais lento) |
 | P8 | A busca de `b2max` era serial e começava em b = 0 (`rmaxx` sempre 0), atravessando a molécula inteira | Desempenho | ✅ Feito e verificado (seção 18): início em b = rmax e lotes paralelos com a mesma ordem de decisão; `output.out` idêntico com 1, 4 e 16 threads; 10_4avt de 7 a 12× mais rápido |
 | P10 | 4 arrays de números aleatórios gerados em série, mais 6 arrays por trajetória (76 bytes por trajetória) | Desempenho (memória) | ✅ Feito e verificado (seção 19): gerador Philox4x32-10 baseado em contador, chamado dentro do laço paralelo; 9 bytes por trajetória (2,4 milhões de trajetórias: 183 MB → 26 MB); `output.out` idêntico com 1, 4 e 16 threads. **Muda a sequência aleatória:** CCS diferente da versão anterior, dentro do erro estatístico |
+| — | Três makefiles com as mesmas regras; caminho fixo `INC_DIR = $HOME/HPCCS` que precisava ser editado; build Intel preso ao AVX2 | Manutenção (build) | ✅ Feito e verificado (seção 20): CMake no lugar dos makefiles, com as opções `HPCCS_LTO`, `HPCCS_NATIVE` e `HPCCS_FAST_MATH`; mesma CCS do build antigo; testado com GCC 15.2 e icpx 2025.2 |
 | 1.2 | Posição inicial das trajetórias de Monte Carlo ignorava a extensão da molécula (`ymin = ymax = 0`) | Médio (era Alto, ver seção 2.5) | ✅ Corrigido e verificado (seção 2) |
 | — | `cout` dentro da região paralela do OpenMP para cada trajetória "não iniciada" | Baixo | ✅ Trocado por um contador (seção 2) |
 | — | Chamada duplicada de `dljpotN2` na busca da posição inicial | Baixo (desempenho) | ✅ Removida (seção 2) |
@@ -1630,7 +1631,8 @@ A cada passo da integração, `diffeq` chama `deriv`, que chama `dljpotHe` ou `d
   laço.
 - **`pow(-1, j+1) > 0` virou `j & 1`.** É a mesma condição: j + 1 par é o mesmo que j ímpar.
 - **LTO opcional nos 3 makefiles:** `make LTO=1` acrescenta `-flto=auto` (GCC) ou `-ipo`
-  (Intel). Fica desligado por padrão (ver 17.4).
+  (Intel). Fica desligado por padrão (ver 17.4). Desde a seção 20 o build é feito pelo
+  CMake, e a opção equivalente é `-DHPCCS_LTO=ON`.
 - **PGO não foi adotado** (ver 17.4).
 
 ### 17.3 Arquivos alterados
@@ -1686,7 +1688,9 @@ ubiquitina; He e N₂; com e sem corte): nenhum erro. Os builds `make`,
 - A estimativa da análise, de 5 a 15 % em moléculas pequenas, não se confirmou: o ganho foi
   de cerca de 1 %. Depois do P2, P4 e P5, o tempo está quase todo dentro dos laços sobre os
   átomos.
-- O `-ipo` do Intel não foi testado, porque não há compilador Intel nesta máquina.
+- O `-ipo` do Intel não foi testado, porque não há compilador Intel nesta máquina. Depois
+  ele foi testado com o icpx 2025.2 (`-DHPCCS_LTO=ON`, seção 20): compila sem avisos e dá a
+  mesma CCS.
 
 ---
 
@@ -1918,3 +1922,101 @@ N₂; com e sem corte; 4 threads): nenhum erro.
   nanossegundos, contra milissegundos por trajetória. O ganho é de memória, e só pesa em
   configurações com milhões de trajetórias.
 
+
+---
+
+## 20. Build com CMake no lugar dos makefiles
+
+### 20.1 Problema
+
+- Havia três makefiles (`Makefile`, `makefilegcc` e `makefileintel`) com as mesmas regras
+  repetidas para cada arquivo. Cada mudança no build (o `LTO=1` da seção 17, a saída do
+  `mt.o` na seção 19) tinha de ser feita nos três.
+- O caminho dos headers era fixo (`INC_DIR = ${HOME}/HPCCS`). Com o repositório clonado em
+  outra pasta, era preciso editar o makefile antes de compilar.
+- O `makefileintel` fixava `-xCORE-AVX2`, que não usa AVX-512 nas CPUs que o têm. Ele
+  também usava o `icpc`, que saiu do oneAPI em 2024.
+
+### 20.2 Correção
+
+O projeto passou a compilar só com CMake (3.16 ou mais recente):
+
+```bash
+cmake -B build                  # Release por padrão
+cmake --build build -j
+./build/hpccs arquivo.pqr       # da raiz do repositório, porque o programa lê config/
+```
+
+- **Flags:** com GCC e Clang são as do `makefilegcc` (`-O3 -ffast-math -march=native
+  -mtune=native -mfma`, C++11, OpenMP). Com Intel são as do `makefileintel`, com
+  `-xHost` no lugar de `-xCORE-AVX2`. São aceitos o icpx (oneAPI) e o icpc clássico.
+- **Sem `INC_DIR`:** a raiz do repositório entra como diretório de include.
+- **Sem `-DNDEBUG`:** o CMake o acrescenta por padrão no Release, mas os makefiles não o
+  usavam, e por isso ele é retirado.
+- **Opções**, passadas a `cmake -B build`:
+
+  | Opção | Padrão | Efeito |
+  |---|---|---|
+  | `-DHPCCS_LTO=ON` | `OFF` | LTO (`-flto=auto` no GCC, `-ipo` no Intel); substitui o `make LTO=1` |
+  | `-DHPCCS_NATIVE=OFF` | `ON` | Binário portável, sem `-march=native -mtune=native -mfma` / `-xHost` |
+  | `-DHPCCS_FAST_MATH=OFF` | `ON` | Sem `-ffast-math` / `-fp-model fast`; no GCC/Clang mantém `-fno-math-errno`, de que o N₂ precisa (seção 16.5) |
+  | `-DCMAKE_BUILD_TYPE=Debug` | `Release` | Build de depuração (`-g`, sem otimização) |
+
+- **Intel sem `setvars.sh` na execução:** o caminho da `libiomp5.so` fica gravado no
+  executável (RPATH). O `setvars.sh` só é necessário para compilar.
+- **`.gitignore`** com `build/` e `output.out`.
+
+### 20.3 Arquivos alterados
+
+| Arquivo | Alteração |
+|---|---|
+| [CMakeLists.txt](../CMakeLists.txt) (novo) | Build, flags por compilador e opções |
+| `Makefile`, `makefilegcc`, `makefileintel` | Removidos |
+| [.gitignore](../.gitignore) (novo) | `build/` e `output.out` |
+| [README.md](../README.md), [config/Readme.txt](../config/Readme.txt) | Instruções de compilação e execução com CMake |
+
+### 20.4 Verificação
+
+Release, 16 threads, i7-11700K. GCC 15.2 e icpx 2025.2.
+
+**a) Mesmo build que os makefiles:** com GCC, as flags geradas pelo CMake são as do
+`makefilegcc`, conferidas no `flags.make`. O acetaminofeno em He deu a mesma CCS do `make`
+(71,60144 Å²) e o mesmo tempo (0,10 s). As medições das seções 1 a 19 valem para o build
+padrão do CMake.
+
+**b) GCC contra Intel:**
+
+| Molécula | Gás | CCS GCC | CCS icpx | Tempo GCC | Tempo icpx |
+|---|---|---|---|---|---|
+| Acetaminofeno | He | 71,60144 | 71,60144 | 0,12 s | 0,10 s |
+| Melitina (01_1mlt) | He | 624,2094 | 624,2093 | ~1,19 s | 1,21 s |
+| Acetaminofeno | N₂ | 131,8474 | 131,8475 | 1,14 s | 1,00 s |
+
+As diferenças no último dígito vêm do fast-math, que arredonda de forma diferente em cada
+compilador.
+
+**c) `-xHost` contra `-xCORE-AVX2`** (icpx, melitina em He, 3 repetições):
+
+| Flags | Tempo |
+|---|---|
+| `-O2 -xCORE-AVX2` (como no `makefileintel`) | 1,46 s |
+| `-O3 -xCORE-AVX2` | 1,46 s |
+| `-O2 -xHost` | 1,20 s |
+| `-O3 -xHost` | 1,20 s |
+
+O ganho de ~20 % vem do AVX-512. Trocar `-O2` por `-O3` não mudou nada, e o `-O2` ficou.
+
+**d) Opções:** `HPCCS_LTO=ON` e `HPCCS_NATIVE=OFF` + `HPCCS_FAST_MATH=OFF` compilam com GCC e
+com icpx e dão a mesma CCS na melitina (624,2093 Å² no icpx). Nos testes com GCC nenhum
+build deu aviso.
+
+**e) RPATH:** o binário do icpx rodou numa shell limpa, sem o `setvars.sh`.
+
+### 20.5 Limitações
+
+- O icpc clássico não foi testado: ele não faz parte do oneAPI 2025.2. O ramo dele no
+  `CMakeLists.txt` mantém as flags do `makefileintel`, trocando só `-xCORE-AVX2` por `-xHost`.
+- O executável fica em `build/` e precisa ser chamado da raiz do repositório, porque o
+  programa abre `config/config.in` e as tabelas de LJ por caminho relativo.
+- Com `HPCCS_NATIVE=ON` (o padrão), o binário só roda em CPUs com as mesmas instruções da
+  máquina onde foi compilado. Para levar a outro computador, use `-DHPCCS_NATIVE=OFF`.

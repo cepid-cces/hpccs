@@ -44,21 +44,31 @@ Fields 1 to 5 and 8 must be integers and fields 6 and 9 numbers. The values used
 at the start of the run and the parameters are written to output.out.
 
 =============================Compiling==================================
-On source forder just enter make to compile.
+Requires CMake 3.16 or newer. In the repository root enter:
 
-Works with Intel and GCC.
-The makefiles use -ffast-math (GCC) or -fp-model fast (Intel). If you change the flags,
-keep at least -fno-math-errno: without it the N2 potential is about 3 times slower (each
-sqrt has to keep errno). The He potential is vectorized with or without these flags.
-Optional: make LTO=1 enables link-time optimization (-flto in GCC, -ipo in Intel). It gave
-no measurable gain in our tests (< 1 %) and changes the rounding, so it is off by default.
+    cmake -B build
+    cmake --build build -j
+
+Works with Intel and GCC (GCC or Clang by default; for Intel oneAPI run
+source /opt/intel/oneapi/setvars.sh and then CXX=icpx cmake -B build).
+The default build uses -O3 -ffast-math -march=native (GCC/Clang) or -O2 -fp-model fast
+-xHost (Intel). If you change the flags, keep at least -fno-math-errno: without it the N2
+potential is about 3 times slower (each sqrt has to keep errno). The He potential is
+vectorized with or without these flags.
+Options (pass them to cmake -B build):
+  -DHPCCS_LTO=ON         link-time optimization (-flto in GCC, -ipo in Intel). It gave no
+                         measurable gain in our tests (< 1 %) and changes the rounding, so
+                         it is off by default.
+  -DHPCCS_NATIVE=OFF     portable binary (without -march=native / -xHost).
+  -DHPCCS_FAST_MATH=OFF  without -ffast-math / -fp-model fast (keeps -fno-math-errno).
 
 ========================================================================
 
 
 =================Running===================
 
-To run just enter ./hpccs filnename.pqr
+From the repository root (the program reads the config/ folder) enter
+./build/hpccs filename.pqr
 
 ===========================================
 

@@ -301,7 +301,7 @@ Em [potentialHe.cpp:136-180](../src/potentialHe.cpp#L136-L180):
 
 ### P6. Inlining entre arquivos (ganho baixo a médio, esforço mínimo)
 
-> **Feito (2026-12-23), ganho menor que o previsto.** `diffeq`/`deriv` viraram templates por gás e `pow(-1, j+1)` virou `j & 1`, com CCS idêntica. O `-flto` embutiu o potencial em `deriv`, mas o ganho foi menor que 1 % mesmo no acetaminofeno, e por isso ficou opcional (`make LTO=1`). O PGO deixou o programa 7–9 % mais lento e foi descartado. Ver a [seção 17 do relatório de correções](relatorio_correcoes.md#17-item-p6-chamadas-em-volta-do-potencial-lto-e-pgo).
+> **Feito (2026-12-23), ganho menor que o previsto.** `diffeq`/`deriv` viraram templates por gás e `pow(-1, j+1)` virou `j & 1`, com CCS idêntica. O `-flto` embutiu o potencial em `deriv`, mas o ganho foi menor que 1 % mesmo no acetaminofeno, e por isso ficou opcional (hoje `cmake -B build -DHPCCS_LTO=ON`; antes `make LTO=1`). O PGO deixou o programa 7–9 % mais lento e foi descartado. Ver a [seção 17 do relatório de correções](relatorio_correcoes.md#17-item-p6-chamadas-em-volta-do-potencial-lto-e-pgo).
 
 `deriv()` ([diffeq_deriv.cpp:345](../src/diffeq_deriv.cpp#L345)) chama `dljpot*` (outro arquivo) e testa `gas` a cada chamada; `diffeq` chama `deriv` (mesmo arquivo).
 - Compilar com **`-flto`** (link-time optimization) permite que o compilador faça inlining entre arquivos.
