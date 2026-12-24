@@ -2012,6 +2012,26 @@ build deu aviso.
 
 **e) RPATH:** o binário do icpx rodou numa shell limpa, sem o `setvars.sh`.
 
+**f) Versão do GCC.** O README recomendava o GCC 7.2 "por causa do alinhamento de memória".
+A recomendação é da versão original, quando o alinhamento dependia do compilador
+(`#pragma vector aligned`, removidos no P5). Desde a seção 16 os arrays dos laços quentes
+são alinhados em 64 bytes pelo próprio código (`posix_memalign`). Comparação com as mesmas
+flags do build padrão, 3 repetições (GCC 7.2 num container Docker `gcc:7.2`, na mesma CPU):
+
+| Caso | GCC 7.2 | GCC 13.3 | GCC 15.2 | GCC 15.2 + `-mprefer-vector-width=512` |
+|---|---|---|---|---|
+| Melitina He | 1,08 s | 1,17 s | 1,16 s | 1,08 s |
+| Acetaminofeno N₂ | 1,59 s | 1,03 s | 1,08 s | 1,42 s |
+| Acetaminofeno He | 0,18–0,21 s | 0,11–0,18 s | 0,11–0,15 s | — |
+
+- Os três compilam sem avisos e dão a mesma CCS, a menos do último dígito (fast-math).
+- O GCC 7.2 não conhece o i7-11700K (Rocket Lake): o `-march=native` dele escolhe `knl`
+  (Xeon Phi). No N₂ isso o deixa cerca de 50 % mais lento.
+- No He o GCC 7.2 é cerca de 7 % mais rápido só porque usa vetores de 512 bits. Os GCC
+  recentes preferem 256 bits nessa CPU. Com `-mprefer-vector-width=512`, o GCC 15 empata
+  no He, mas o N₂ fica 35 % mais lento, e por isso a opção não entrou no build padrão.
+- O README passou a recomendar um GCC mais novo que a CPU, em vez do 7.2.
+
 ### 20.5 Limitações
 
 - O icpc clássico não foi testado: ele não faz parte do oneAPI 2025.2. O ramo dele no
