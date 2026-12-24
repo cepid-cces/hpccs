@@ -5,12 +5,16 @@ Citation: Zanotto, L., Heerdt, G., Souza, P. C. T., Araujo, G. & Skaf, M. S. (in
 This program is licensed granted by STATE UNIVERSITY OF CAMPINAS – UNICAMP (the “University”) for use of HIGH PERFORMANCE COLLISION CROSS SECTION - HPCCS (“the Software”) through this website https://github.com/cepid-cces/hpccs (the ”Website”). By downloading the Software through the Website, you (the “Licensee”) are confirming that you agree that your use of the Software is subject to the academic license terms. For more information about HPCCS please contact: skaf@iqm.unicamp.br (Munir Skaf) or leandro.zanotto@gmail.com (Leandro Zanotto).
 
 •	How To Compile HPCCS:
-Modify the HPCCS source directory in the Makefile (line 3):
-INC_DIR = $HOME/HPCCS
-On source folder just enter make to compile.
-Works with Intel and GCC compilers. Its highly recommended to use GCC 7.2 for better performance due to memory alignments.
-The makefiles use -ffast-math (GCC) or -fp-model fast (Intel). If you change the flags, keep at least -fno-math-errno: without it the N2 potential is about 3 times slower (each sqrt has to keep errno). The He potential is vectorized with or without these flags.
-Optional: make LTO=1 enables link-time optimization (-flto in GCC, -ipo in Intel). It gave no measurable gain in our tests (< 1 %) and changes the rounding, so it is off by default.
+Requires CMake 3.16 or newer and a compiler with OpenMP. In the repository root run
+cmake -B build
+cmake --build build -j
+Works with Intel and GCC compilers (GCC or Clang by default; for Intel oneAPI first run source /opt/intel/oneapi/setvars.sh, then CXX=icpx cmake -B build (setvars.sh is needed only to build: the path of libiomp5.so is stored in the executable); the classic icpc, removed from oneAPI in 2024, is also accepted). Its highly recommended to use GCC 7.2 for better performance due to memory alignments.
+The default build (Release) uses -O3 -ffast-math -march=native (GCC/Clang) or -O2 -fp-model fast -xHost (Intel). If you change the flags, keep at least -fno-math-errno: without it the N2 potential is about 3 times slower (each sqrt has to keep errno). The He potential is vectorized with or without these flags.
+Options (pass them to cmake -B build):
+-DHPCCS_LTO=ON enables link-time optimization (-flto in GCC, -ipo in Intel). It gave no measurable gain in our tests (< 1 %) and changes the rounding, so it is off by default.
+-DHPCCS_NATIVE=OFF builds a portable binary (without -march=native / -xHost).
+-DHPCCS_FAST_MATH=OFF removes -ffast-math / -fp-model fast (keeps -fno-math-errno).
+The executable is build/hpccs.
 
 •	Configuration:
 In HPCCS configuration file description, all parameters must be in one single line of config/config.in, separated by tabs (spaces also work). Blank lines and lines starting with # are ignored; if there is more than one parameter line, only the first one is used (a warning is printed). The program stops with an error message if config/config.in is missing, has no parameter line, or has a field that is not a number.
@@ -33,7 +37,7 @@ The file config.in will be like this:
 
 
 •	Running:
-To run just enter ./hpccs filnename.pqr
+To run, from the repository root (the program reads the config/ folder), enter ./build/hpccs filename.pqr
 
 It is not possible to move the hpccs file to another directory because it needs the configuration and other files in the source directory.
 
