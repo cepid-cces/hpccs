@@ -15,12 +15,20 @@
 #ifndef SRC_HEADERS_DIFFEQ_DERIV_HPP_
 #define SRC_HEADERS_DIFFEQ_DERIV_HPP_
 
-double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double array[6][6], double q[6], double *fx, double *fy, double *fz, double *phvar, double *phcvar);
+#include <headers/molframe.hpp>
+// F: orientation of the molecule of the trajectory (item P3-B)
+// GAS: 1 = He, 2 = N2 (item P6: chosen at compile time, instantiated in diffeq_deriv.cpp)
 
-void deriv(double *w,double *dw, double *fx, double *fy, double *fz);
+template <int GAS>
+double diffeq(int l, double tim, double dt, double w[6], double dw[10],  double array[6][6], double q[6], const MolFrame &F, double *phvar, double *phcvar);
 
-double diffeq(int l, double tim, double dt, double w[6], double dw[10], double array[6][6], double q[6]);
+template <int GAS>
+void deriv(double *w,double *dw, const MolFrame &F);
 
+template <int GAS>
+double diffeq(int l, double tim, double dt, double w[6], double dw[10], double array[6][6], double q[6], double *phvar, double *phcvar);
+
+template <int GAS>
 void deriv(double *w, double *dw);
 
 #endif /* SRC_HEADERS_DIFFEQ_DERIV_HPP_ */

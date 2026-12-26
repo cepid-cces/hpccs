@@ -39,7 +39,6 @@ extern double mob;
 
 extern double cs;
 
-extern  double hvar, hcvar;
 
 extern  unsigned int numberOfAtoms;
 
@@ -67,6 +66,20 @@ extern int ipr;
 //Which gas 1 for Helium, 2 - For Nitrogen, 3 - for CO2
 extern  int gas;
 
+// Item 1.9: how the 3 N2 orientations are combined (config.in field 8, optional).
+//   0 = MOBCAL (default): V = sum w_i V_i, force -sum w_i grad V_i, kT = 500 K
+//   1 = consistent: V = -kT ln[(1/3) sum exp(-V_i/kT)], whose exact gradient is the force above; kT = 500 K
+//   2 = consistent, with kT = k * temperature from config.in
+extern int n2model;
+
+// kT (J) used in the Boltzmann weights of the N2 orientations
+extern double n2xkT;
+
+// Item P4: L-J cutoff in A (config.in field 9, optional). 0 = exact sum over every atom (default).
+// With rc > 0 the L-J terms (and the exact N2 site charge terms) are summed within rc, switched
+// off between rc - 2 A and rc; the electric field is always summed over every atom.
+extern double ljcutoff;
+
 // Constant for ion-induced dipole potential
 // Mass of helium atom = 4.0026d0
 // Polarizability of helium = 0.204956d-30 m3
@@ -77,6 +90,15 @@ extern  double dipol;
 extern double m1;
 
 extern  int trajlost;
+
+// Trajectories not started (potential too small at start position)
+extern  int trajnotstarted;
+
+// Trajectories repeated with a smaller time step after an energy failure
+extern  int trajretried;
+
+// Trajectories that reached the step limit (angle = pi/2)
+extern  int trajsteplimit;
 
 extern double sdevpc;
 

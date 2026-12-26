@@ -16,7 +16,6 @@
 #include <headers/constants.hpp>
 #include <headers/fhandler.hpp>
 #include <headers/mobil2.hpp>
-#include <headers/molecule.hpp>
 #include <iostream>
 #include <iomanip>
 #include <omp.h>
@@ -37,23 +36,33 @@ int main (int argc, char **argv){
 	// Polarizability of helium = 0.204956d-30 m3
 	// xeo is permitivity of vacuum, 8.854187817d-12 F.m-1
 
-	if (gas == 2){
-		dipol = (1.641e-30 / (2.0 * 4.0 * pi * xeo)) * (xe * xe);
-		// Mass constants
-		m1 = 28.0134;
-
-	}else if (gas == 3){
-
-	}else{
-		dipol = (0.204956e-30 / (2.0 * 4.0 * pi * xeo)) * (xe * xe);
-		// Mass constants
-		m1 = 4.0026;
-	}
-
+	
 	/*
 	 * Call the fhandler to Fill the atoms list
 	 */
 	status = fcoordinates(argv[1]);
+
+	// 2 = success; 1 = cannot open the file; 3 = invalid PQR file; 4 = invalid config.in.
+	// fcoordinates already printed the reason.
+	if (status != 2){
+		delete molecule;   // NULL when the file was not read
+		return 1;
+	}
+
+	if (gas == 1){
+		dipol = (0.204956e-30 / (2.0 * 4.0 * pi * xeo)) * (xe * xe);
+		// Mass constants
+		m1 = 4.0026;
+	}
+	else if (gas == 2){
+		dipol = (1.641e-30 / (2.0 * 4.0 * pi * xeo)) * (xe * xe);
+		// Mass constants
+		m1 = 28.0134;
+	}else{
+		cerr << "Error: gas must be 1 (He) or 2 (N2) in config/config.in\n";
+		return 1;
+	}
+
 		/*
 		 * Read the user input PQR file and populate
 		 * the Atom list with the right values
@@ -70,7 +79,14 @@ int main (int argc, char **argv){
     if (status == 2){
   	  for (int i = 0; i < samples; i++){
 
-  		  mobil2();
+  		  // 0 = success; 1 = b2max search failed; 2 = orientation failed;
+  		  // 3 = too many trajectories excluded (energy not conserved);
+  		  // 4 = invalid L-J cutoff (config.in field 9)
+  		  if (mobil2() != 0){
+  			  cerr << "Error: mobility calculation failed, no result written\n";
+  			  delete molecule;
+  			  return 1;
+  		  }
   		  //print out summary
 
 
@@ -100,6 +116,9 @@ int main (int argc, char **argv){
   		  cout << "Standard deviation (percent) = " << fixed << sdevpc << "\n";
   		  cout << "Total number of Trajectories " << itn * inp * imp << "\n";
   		  cout << fixed << "Number of lost trajectories  = " << trajlost << "\t" << setprecision(2) << " = " << percent << "%" << "\n";
+  		  cout << "Number of trajectories not started = " << trajnotstarted << "\n";
+  		  cout << "Number of trajectories at step limit (angle = pi/2) = " << trajsteplimit << "\n";
+  		  cout << "Number of trajectories repeated with smaller time step = " << trajretried << "\n";
   		  cout << "Summary" << "Program -> " << argv[1] <<  "\n";
   		  double end = omp_get_wtime();
   		  cout << "Total Time: " << (end - start) << "s";
@@ -111,12 +130,24 @@ int main (int argc, char **argv){
   		 myfile << "===   Journal of Computational Chemistry.     ===" << "\n";
   		 myfile << "=================================================" << "\n";
   		 myfile << "coordinate set = " << i << "\n";
+  		 myfile << "Parameters: itn = " << itn << ", inp = " << inp << ", imp = " << imp
+  		        << ", temperature = " << fixed << setprecision(2) << temperature << " K, gas = "
+  		        << (gas == 1 ? "He" : "N2") << " (m1 = " << setprecision(4) << m1 << " u)";
+  		 if (gas == 2) myfile << ", N2 model = " << n2model << " (kT = " << setprecision(2) << n2xkT / xk << " K)";
+  		 // item P4: exact sum or cutoff + octree (config.in field 9)
+  		 if (ljcutoff > 0.0) myfile << ", L-J cutoff = " << setprecision(2) << ljcutoff << " A (octree)";
+  		 else myfile << ", exact potential (no cutoff)";
+  		 myfile << "\n";
+  		 myfile.unsetf(ios::floatfield); myfile << setprecision(6);
   		 myfile << "Average (second order) TM mobility = " << "\t" << scientific << mob << "\n";
   		 myfile << "Inverse average (second order) # TM mobility = " << "\t" << scientific << 1.0/mob << "\n";
   		 myfile << "Average TM cross section = " << scientific << cs * 1.e20 << "\n";
   		 myfile << "Standard deviation (percent) = " << fixed << sdevpc << "\n";
   		 myfile << "Total number of Trajectories " << itn * inp * imp << "\n";
   		 myfile << fixed << "Number of lost trajectories  = " << trajlost << "\t" << setprecision(2) << " = " << percent << "%" << "\n";
+  		 myfile << "Number of trajectories not started = " << trajnotstarted << "\n";
+  		 myfile << "Number of trajectories at step limit (angle = pi/2) = " << trajsteplimit << "\n";
+  		 myfile << "Number of trajectories repeated with smaller time step = " << trajretried << "\n";
   		 myfile << "Total Time: " <<  setprecision(2) << end - start << "s";
   		 myfile.close();
   	  }

@@ -15,9 +15,18 @@
 #ifndef SRC_HEADERS_GSANG_HPP_
 #define SRC_HEADERS_GSANG_HPP_
 
-double gsangHe(double v,double x,double rnt, double rnp, double rng, unsigned int totalAtoms);
+// Outcome of one trajectory, returned through the status argument
+enum TrajStatus {
+	TRAJ_OK = 0,        // finished and conserved energy
+	TRAJ_ENERGY_FAIL,   // energy not conserved within 1%
+	TRAJ_STEP_LIMIT,    // step limit reached; angle = pi/2 (MOBCAL convention)
+	TRAJ_NOT_STARTED    // potential too small at every start position; angle = 0
+};
 
-double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned int totalAtoms);
+// dtscale multiplies the time step (1.0 = default)
+double gsangHe(double v,double x,double rnt, double rnp, double rng, unsigned int totalAtoms, double dtscale, int *status);
+
+double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned int totalAtoms, double dtscale, int *status);
 
 double gsangHe(const double v,const double x);
 

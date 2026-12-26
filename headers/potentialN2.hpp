@@ -15,13 +15,16 @@
 #ifndef HEADERS_POTENTIALN2_HPP_
 #define HEADERS_POTENTIALN2_HPP_
 
-double dljpotN2(const double x, const double y, const double z, double *fx, double *fy, double *fz);
+#include <headers/molframe.hpp>
 
+// F: orientation of the molecule (lab = F.R * molecule frame); without F, the orientation
+// along x (orientFrame) used by the b2max search. Gradients are in the lab frame.
 double dljpotN2(const double x, const double y, const double z);
+
+double dljpotN2(const double x, const double y, const double z, const MolFrame &F);
 
 void dljpotN2(const double x, const double y, const double z, double *pot, double *dmax, double *dpotx, double *dpoty, double *dpotz);
 
-void dljpotN2(const double x, const double y, const double z, double *pot,double *dmax, double *dpotx, double *dpoty, double *dpotz,  double *fx, double *fy, double *fz);
-
+void dljpotN2(const double x, const double y, const double z, double *pot, double *dmax, double *dpotx, double *dpoty, double *dpotz, const MolFrame &F);
 
 #endif /* HEADERS_POTENTIALN2_HPP_ */

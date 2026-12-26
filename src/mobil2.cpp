@@ -15,12 +15,15 @@
 #include <headers/constants.hpp>
 #include <headers/rotate.hpp>
 #include <headers/gsang.hpp>
-#include <headers/mt.h>
+#include <headers/molframe.hpp>
+#include <headers/philox.hpp>
 #include <headers/potentialHe.hpp>
 #include <headers/potentialN2.hpp>
 #include <iostream>
 #include <omp.h>
 #include <cmath>
+#include <vector>
+#include <algorithm>
 #if defined(__INTEL_COMPILER)
 #include <aligned_new>
 #else
@@ -35,21 +38,17 @@ int mobil2(){
     double *om11st, *om12st, *om13st, *om22st;
     double pot, ayst,term, w, r, rnb,ddd;
     double mom11st, mom12st, mom13st, mom22st;
-	double rxy, rzy, rmax, rmaxx,sdom11st, best, cest;
+	double rxy, rzy, rmax, sdom11st, best, cest;
 	double dbst2, b, bst2, delta, gst, ang;
     double tst, tst3, u2, v, sum, sum1, sum2,temp, temp1;
     double f, dgst, dbst22, gst2, gstt, hold, hold1, hold2;
     int i,ihold, irn, ig, im, ic, ibst;
     unsigned int iatom, total;
-    double cosx[2500] __attribute__((aligned(16)));
     double top,dt1,dt2,e0, qerqw;
-    double *v_vec __attribute__((aligned(16)));
-    double *temp_vec __attribute__((aligned(16)));
-    double *temp1_vec __attribute__((aligned(16)));
-    double *temp_vec2 __attribute__((aligned(16)));
-    double *temp1_vec2 __attribute__((aligned(16)));
-    double *b_vec __attribute__((aligned(16)));
-    double *b2max_vec __attribute__((aligned(16)));
+    double *ang_vec;
+    double *temp_vec2;
+    double *temp1_vec2;
+    unsigned char *ok_vec;
     int itn_inp = itn * inp, id;
 
     trajlost = 0;
@@ -69,13 +68,9 @@ int mobil2(){
 
     ihold = 0;
     rmax = 0.0;
-    rmaxx = 0.0;
 
 
 //     determine maximum extent and orientate along x axis
-	#if defined(__INTEL_COMPILER)
-    #pragma vector aligned
-	#endif
 	for (iatom = 0; iatom < numberOfAtoms; iatom++){
         r = sqrt((molecule->ox[iatom] * molecule->ox[iatom])
         		+ (molecule->oy[iatom] * molecule->oy[iatom])
@@ -87,40 +82,60 @@ int mobil2(){
         }
 	}
 
+    // Rotation in the zy plane that brings the farthest atom to z = 0.
+    // If that atom is already on the x axis (rzy = 0), no rotation is
+    // needed: acos(oz/rzy) would be acos(0/0) = NaN and would spread to
+    // every coordinate.
     rzy = sqrt((molecule->oy[ihold] * molecule->oy[ihold])
     		+ (molecule->oz[ihold] * molecule->oz[ihold]));
-    phi = acos(molecule->oz[ihold] / rzy);
-    phi += (pi / 2.0);
-    if(molecule->oy[ihold] < 0.0) phi = (2.0 * pi) - phi;
-    phi = (2.0 * pi) - phi;
+    if (rzy > 0.0){
+        // clamp: rounding can push the ratio slightly outside [-1, 1]
+        phi = acos(fmax(-1.0, fmin(1.0, molecule->oz[ihold] / rzy)));
+        phi += (pi / 2.0);
+        if(molecule->oy[ihold] < 0.0) phi = (2.0 * pi) - phi;
+        phi = (2.0 * pi) - phi;
+    } else {
+        phi = 0.0;
+    }
     theta = 0.0;
     agamma = 0.0;
     rotate();
 
-
+    // Rotation in the xy plane that brings the farthest atom to +x.
+    // rxy is only 0 when rmax = 0 (single atom at the center of mass).
     rxy = sqrt((molecule->fx[ihold] * molecule->fx[ihold])
 		+ (molecule->fy[ihold] * molecule->fy[ihold]));
-    agamma = acos(molecule->fx[ihold] / rxy);
-    if(molecule->fy[ihold] < 0.0) agamma = (2.0 * pi) - agamma;
-    agamma = (2.0 * pi) - agamma;
+    if (rxy > 0.0){
+        agamma = acos(fmax(-1.0, fmin(1.0, molecule->fx[ihold] / rxy)));
+        if(molecule->fy[ihold] < 0.0) agamma = (2.0 * pi) - agamma;
+        agamma = (2.0 * pi) - agamma;
+    } else {
+        agamma = 0.0;
+    }
     rotate();
 
 //*************************************************************************************************************************************
-    hold = molecule->fx[ihold] / rmax;
-    if(hold < 0.9999999999 || hold > 1.0000000001
-    || molecule->fy[ihold] > 1.0e-20 || molecule->fz[ihold] > 1.0e-20
-    || molecule->fy[ihold] < -1.0e-20 || molecule->fz[ihold] < -1.0e-20){
+    // Written as "not (all conditions OK)" so that a NaN also counts as a
+    // failure (every comparison with NaN is false). With rmax = 0 there is
+    // nothing to orient and the check is skipped.
+    hold = (rmax > 0.0) ? molecule->fx[ihold] / rmax : 1.0;
+    if(!(hold >= 0.9999999999 && hold <= 1.0000000001
+    && fabs(molecule->fy[ihold]) <= 1.0e-20 && fabs(molecule->fz[ihold]) <= 1.0e-20)){
     	cout << "Problem orientating along x axis " << "\n";
 
-    #pragma vector aligned
     for (iatom = 0; iatom < numberOfAtoms; iatom++){
         hold = sqrt((molecule->fx[iatom] * molecule->fx[iatom])
         		+ (molecule->fy[iatom] * molecule->fy[iatom])
         		+ (molecule->fz[iatom] * molecule->fz[iatom]));
         cout << iatom << "\t" << molecule->fx[iatom] << "\t" << molecule->fy[iatom] << "\t" <<  molecule->fz[iatom] << "\t" << hold << "\n";
     }
-    	return 0;
+    	return 2;
 	}
+
+    // Item P3-B: orientation along x as a matrix (molecule->fx = R * ox), used by the b2max
+    // search. Item P4: atom data in the molecule frame, sorted by cell (built once).
+    frameFromAngles(theta, phi, agamma, orientFrame);
+    if (!setupPotentialData()) return 4;
 
 //   Determine rmax, emax, and r00 along x, y, and z directions
     irn = 1000;
@@ -157,86 +172,88 @@ int mobil2(){
     dbst2 = 1.0;
     dbst22 = dbst2 / 10.0;
 
+    // item 1.8: table of 1 - cos(deflection) indexed by ibst, with b = ro * sqrt(ibst * dbst2).
+    // Its size is at least 2500 (b up to 50 ro, the MOBCAL value) and large enough for
+    // b up to 3 (rmax + romax), so that large, highly charged ions do not run out of room.
+    // The index is checked BEFORE each write (the old code wrote cosx[2500], one past the end).
+    const double bLimit = fmax(sqrt(2500.0 * dbst2) * ro, 3.0 * (rmax + romax));
+    const int maxbst = std::max(2500, (int)ceil((bLimit / ro) * (bLimit / ro) / dbst2));
+    std::vector<double> cosx(maxbst, 0.0);
 
-	if (gas == 2){
+    // same search for both gases (the two copies of this loop were identical)
+    double (*scatter)(const double, const double) = gsangHe;
+    if (gas == 2) scatter = gsangN2;
+
+	/*
+	 * Item P8:
+	 * - the first (fastest) velocity starts at b = B2MAX_START * rmax (rmax = largest distance of an
+	 *   atom from the center of mass) instead of b = 0. Inside the molecule the deflection is large,
+	 *   so the search does not stop there; the old start, int(rmaxx / ro) - 6 with rmaxx = 0, made it
+	 *   run trajectories through the whole molecule (the most expensive ones);
+	 * - the trajectories are calculated in batches of consecutive points, in parallel, and the
+	 *   decisions are taken in the same order as in the serial search, so the result does not
+	 *   depend on the number of threads. The values of cosx calculated beyond the stopping point
+	 *   are restored, because the next velocity reads cosx below its start (as in the serial code).
+	 */
+	const double B2MAX_START = 1.0;
+	const int nbatch = std::max(1, omp_get_max_threads());
+	std::vector<double> bAng(nbatch), bSaved(nbatch), bB2(nbatch);
+
 	for (ig = inp -1; ig >= 0; --ig){
 		gst2 = pgst[ig] * pgst[ig];
 		v = sqrt((gst2 * eo) /(0.5 * mu));
-		ibst = int(rmaxx / ro) - 6;
-		if(ig < inp - 1) ibst = int(b2max[ig + 1] / dbst2) - 6;
-		if(ibst < 0) ibst = 0;
+		const double rstart = B2MAX_START * rmax / ro;
+		int start = (ig == inp - 1) ? int(rstart * rstart / dbst2) - 6 : int(b2max[ig + 1] / dbst2) - 6;
+		if (start < 0) start = 0;
+		// the window of 5 points is first checked at index fillEnd (points before it are only
+		// calculated); for the next velocities the window may use values of the previous one, as
+		// in the serial code (index 5 is the old fixed value)
+		const int fillEnd = (ig == inp - 1) ? start + 5 : 5;
 
-		while(true){
-			while(true){
-				bst2 = dbst2 * float(ibst);
-				b = ro * sqrt(bst2);
-				ang = gsangN2(v,b);
-				cosx[ibst] = 1.0 - cos(ang);
-				if(ibst < 5){
-				   ibst++;
-				}else{break;}
+		int found = -1, next = start;
+		while (found < 0){
+			const int m = std::min(nbatch, maxbst - next);
+			if (m <= 0){
+				cerr << "Error: b2max search did not converge for velocity point " << (ig + 1)
+				     << " of " << inp << ": the gas is still deflected at b = "
+				     << ro * sqrt(dbst2 * (maxbst - 1)) * 1.0e10 << " A (limit of " << maxbst
+				     << " points; largest distance of an atom from the center of mass = "
+				     << rmax * 1.0e10 << " A)\n";
+				return 1;
 			}
-
-			if(cosx[ibst] < cmin && cosx[ibst-1] < cmin &&
-				cosx[ibst-2] < cmin && cosx[ibst-3] < cmin &&
-				cosx[ibst-4] < cmin){
-					b2max[ig] = float(ibst-5) * dbst2;
-					do {
-						b2max[ig] += dbst22;
-						b = ro * sqrt(b2max[ig]);
-						ang = gsangN2(v,b);
-					}while (1.0 - cos(ang) > cmin);
-
+			for (int k = 0; k < m; k++) bSaved[k] = cosx[next + k];
+			#pragma omp parallel for schedule(dynamic, 1)
+			for (int k = 0; k < m; k++){
+				const double bk = ro * sqrt(dbst2 * float(next + k));
+				cosx[next + k] = 1.0 - cos(scatter(v, bk));
+			}
+			for (int k = 0; k < m; k++){
+				const int i = next + k;
+				if (i >= fillEnd && cosx[i] < cmin && cosx[i - 1] < cmin && cosx[i - 2] < cmin
+				    && cosx[i - 3] < cmin && cosx[i - 4] < cmin){
+					found = i;
+					for (int r = k + 1; r < m; r++) cosx[next + r] = bSaved[r];   // as if never calculated
 					break;
-				}else{
-					ibst++;
-					if(ibst > 2500) {
-						cout << "ibst greater than 500" << "\n";
-						return 1;
-					}
 				}
 			}
+			next += m;
 		}
-	}else{
-	   for (ig = inp -1; ig >= 0; --ig){
-				gst2 = pgst[ig] * pgst[ig];
-				v = sqrt((gst2 * eo) /(0.5 * mu));
-				ibst = int(rmaxx / ro) - 6;
-				if(ig < inp - 1) ibst = int(b2max[ig + 1] / dbst2) - 6;
-				if(ibst < 0) ibst = 0;
+		ibst = found;
 
-				while(true){
-					while(true){
-						bst2 = dbst2 * float(ibst);
-						b = ro * sqrt(bst2);
-						ang = gsangHe(v,b);
-						cosx[ibst] = 1.0 - cos(ang);
-						if(ibst < 5){
-						   ibst++;
-						}else{break;}
-					}
-
-					if(cosx[ibst] < cmin && cosx[ibst-1] < cmin &&
-						cosx[ibst-2] < cmin && cosx[ibst-3] < cmin &&
-						cosx[ibst-4] < cmin){
-							b2max[ig] = float(ibst-5) * dbst2;
-							do {
-								b2max[ig] += dbst22;
-								b = ro * sqrt(b2max[ig]);
-								ang = gsangHe(v,b);
-							}while (1.0 - cos(ang) > cmin);
-
-							break;
-						}else{
-							ibst++;
-							if(ibst > 2500) {
-								cout << "ibst greater than 500" << "\n";
-								return 1;
-							}
-						}
-					}
-				}
-			}
+		// refinement: first b^2 = (found - 5) dbst2 + n dbst22 (n = 1, 2, ...) with a negligible
+		// deflection; the values of b^2 are accumulated as in the serial code
+		// (volatile: with -ffast-math the compiler would otherwise turn the sum into
+		// b2 + (k+1) dbst22, which rounds differently from the serial accumulation)
+		volatile double b2cur = float(found - 5) * dbst2;
+		bool done = false;
+		while (!done){
+			for (int k = 0; k < nbatch; k++){ b2cur = b2cur + dbst22; bB2[k] = b2cur; }
+			#pragma omp parallel for schedule(dynamic, 1)
+			for (int k = 0; k < nbatch; k++) bAng[k] = 1.0 - cos(scatter(v, ro * sqrt(bB2[k])));
+			for (int k = 0; k < nbatch; k++)
+				if (!(bAng[k] > cmin)){ b2max[ig] = bB2[k]; done = true; break; }
+		}
+	}
 
 
 /*
@@ -247,86 +264,92 @@ int mobil2(){
  */
 
 
-	MersenneTwister mt, mt_rotatex, mt_rotatey, mt_rotatez;
-
-	// Initialize a Mersenne Twister
-
-double *rng1,*rng2,*rng3,*rng4;
-rng1 = new double[total];
-rng2 = new double[total];
-rng3 = new double[total];
-rng4 = new double[total];
-
-// Initialize a Mersenne Twister
-//
-//
-    mt.init_genrand(5013486);
-    mt_rotatex.init_genrand(100000);
-    mt_rotatey.init_genrand(200000);
-    mt_rotatez.init_genrand(300000);
-
-#if defined(__INTEL_COMPILER)
-#pragma vector aligned
-#endif
-for (int ia = 0; ia < total; ++ia){
-	rng1[ia] = mt.genrand_res53();
-	rng2[ia] = mt_rotatex.genrand_res53();
-	rng3[ia] = mt_rotatey.genrand_res53();
-	rng4[ia] = mt_rotatez.genrand_res53();
-}
+	/*
+	 * Item P10: the 4 random numbers of trajectory id (impact parameter and
+	 * the 3 orientation angles) come from a counter-based generator
+	 * (Philox4x32-10, headers/philox.hpp) keyed by RNG_KEY and indexed by
+	 * id, computed inside the parallel loop. Before, 4 Mersenne Twister
+	 * streams were pre-generated serially into 4 arrays of total doubles,
+	 * plus 3 arrays for v, b and b2max. Now only the deflection angle and a
+	 * validity flag are kept per trajectory (9 bytes instead of 76); the
+	 * block sums below still run serially in the original order, so the
+	 * result does not depend on the number of threads.
+	 */
+	const uint32_t RNG_KEY0 = 5013486u, RNG_KEY1 = 0u;
 
 /*******  Monte Carlo Integration ******/
-    temp_vec = new double[total]();
-    temp1_vec = new double[total]();
-    v_vec = new double[total]();
-    b_vec = new double[total]();
-    b2max_vec = new double[total]();
+    ang_vec = new double[total]();
+    ok_vec = new unsigned char[total]();
     temp_vec2 = new double[itn_inp]();
     temp1_vec2 = new double[itn_inp]();
 
-id=0;
-	for (ic = 0; ic < itn; ++ic){
-		for (ig = 0; ig < inp; ++ig){
-			v = sqrt((pgst[ig] * pgst[ig] * eo) / (0.5 * mu));
-			#if defined(__INTEL_COMPILER)
-    		#pragma vector aligned
-			#endif
-			for (im = 0; im < imp; ++im){
-				v_vec[id] = v;
-				b_vec[id] = ro * sqrt(rng1[id] * (b2max[ig]));
-				b2max_vec[id] = b2max[ig];
-				id++;
-			}
+	// gas was validated in main: only 1 (He) or 2 (N2) reach this point
+	double (*gsang)(double, double, double, double, double, unsigned int, double, int *);
+	if (gas == 2) gsang = gsangN2;
+	else gsang = gsangHe;
+
+	/*
+	 * Items 1.3 and 1.4: a trajectory that does not conserve energy is
+	 * repeated with the same impact parameter and orientation, halving the
+	 * time step (up to maxretry times). If it still fails it is excluded
+	 * (ok_vec = 0) and the block it belongs to is renormalized below.
+	 * The counters are reduced instead of being updated inside gsang.
+	 */
+	int nretried = 0, nfail = 0, nsteplimit = 0, nnotstarted = 0;
+	#pragma omp parallel for private(id,ang) schedule(dynamic) reduction(+:nretried,nfail,nsteplimit,nnotstarted)
+	for (id = 0; id < total; ++id){
+		int st;
+		double dtscale = 1.0;
+		// id = (ic * inp + ig) * imp + im
+		const int igt = (id / imp) % inp;
+		const double vt = sqrt((pgst[igt] * pgst[igt] * eo) / (0.5 * mu));
+		double u[4];
+		philox::uniform4(uint32_t(id), RNG_KEY0, RNG_KEY1, u);
+		const double bt = ro * sqrt(u[0] * (b2max[igt]));
+		ang = gsang(vt,bt,u[1],u[2],u[3],numberOfAtoms,dtscale,&st);
+		for (int k = 0; k < maxretry && st == TRAJ_ENERGY_FAIL; ++k){
+			dtscale *= 0.5;
+			ang = gsang(vt,bt,u[1],u[2],u[3],numberOfAtoms,dtscale,&st);
+		}
+		if (dtscale < 1.0) nretried++;
+		if (st == TRAJ_STEP_LIMIT) nsteplimit++;
+		if (st == TRAJ_NOT_STARTED) nnotstarted++;
+
+		if (st == TRAJ_ENERGY_FAIL){
+			nfail++;
+			ok_vec[id] = 0;
+			ang_vec[id] = 0.0;
+		}else{
+			ok_vec[id] = 1;
+			ang_vec[id] = ang;
 		}
 	}
 
-	if (gas == 1){
-		#pragma omp parallel for private(id,ang) schedule(dynamic)
-		for (id = 0; id < total; ++id){
-			ang = gsangHe(v_vec[id],b_vec[id],rng2[id],rng3[id],rng4[id],numberOfAtoms);
-			temp_vec[id] = ((1.0 - cos(ang)) * b2max_vec[id] / float(imp));
-			temp1_vec[id] = (1.5 * (sin(ang) * sin(ang)) * b2max_vec[id] / float(imp));
-		}
-	}else if (gas == 2){
-		#pragma omp parallel for private(id,ang) schedule(dynamic)
-		for (id = 0; id < total; ++id){
-			ang = gsangN2(v_vec[id],b_vec[id],rng2[id],rng3[id],rng4[id],numberOfAtoms);
-			temp_vec[id] = ((1.0 - cos(ang)) * b2max_vec[id] / float(imp));
-			temp1_vec[id] = (1.5 * (sin(ang) * sin(ang)) * b2max_vec[id] / float(imp));
-		}
-	}
+	// trajlost now holds only the Monte Carlo trajectories excluded after
+	// the retries (the b2max search no longer adds to it, item 2.4)
+	trajlost = nfail;
+	trajretried = nretried;
+	trajsteplimit = nsteplimit;
+	trajnotstarted = nnotstarted;
+	ifailc = nfail;
 
-	#if defined(__INTEL_COMPILER)
-    #pragma vector aligned
-	#endif
 	for(int i = 0; i < total / imp; i++){
 	  double count = 0, count1 = 0;
-	  #if defined(__INTEL_COMPILER)
-      #pragma vector aligned
-	  #endif
+	  int nok = 0;
+	  const double b2 = b2max[i % inp];   // block i = ic * inp + ig
 	  for (int j = 0; j < imp; j++){
-	     count += temp_vec[i * imp + j];
-	     count1 += temp1_vec[i * imp + j];
+	     const int jd = i * imp + j;
+	     if (!ok_vec[jd]) continue;      // excluded: contributes 0
+	     const double a = ang_vec[jd];
+	     count += ((1.0 - cos(a)) * b2 / float(imp));
+	     count1 += (1.5 * (sin(a) * sin(a)) * b2 / float(imp));
+	     nok++;
+	  }
+	  // Renormalize when trajectories were excluded: average over the nok
+	  // valid ones instead of imp. Without exclusions nothing changes.
+	  if (nok > 0 && nok < imp){
+	     count *= float(imp) / nok;
+	     count1 *= float(imp) / nok;
 	  }
 	  temp_vec2[i] = count;
 	  temp1_vec2[i] = count1;
@@ -335,9 +358,6 @@ id=0;
 id= 0;
 
 	for (ic = 0; ic < itn; ++ic){
-		#if defined(__INTEL_COMPILER)
-    	#pragma vector aligned
-		#endif
 		for (ig = 0; ig < inp; ++ig){
 			om11st[ic] += temp_vec2[id] * wgst[ig];
 			om12st[ic] += temp_vec2[id] * pgst[ig] * pgst[ig] * wgst[ig] * (1.0 / (3.0 * tst));
@@ -350,14 +370,23 @@ id= 0;
 	}
 /* End of Monte Carlo */
 
-    if(ifailc < ifail){
+    // Fraction of excluded trajectories: warn above failwarn, abort above failmax
+    double failfrac = double(ifailc) / double(total);
+    bool toomanyfail = (failfrac > failmax);
+    if (toomanyfail){
+    	cerr << "Error: " << ifailc << " of " << total << " trajectories (" << 100.0 * failfrac
+    	     << "%) did not conserve energy even with a smaller time step; limit is "
+    	     << 100.0 * failmax << "%\n";
+    }else if (failfrac > failwarn){
+    	cerr << "Warning: " << ifailc << " of " << total << " trajectories (" << 100.0 * failfrac
+    	     << "%) excluded because they did not conserve energy\n";
+    }
+
+    if(!toomanyfail){
 //   Calculate running averages
 
     hold1 = 0.0;
     hold2 = 0.0;
-	#if defined(__INTEL_COMPILER)
-    #pragma vector aligned
-	#endif
     for (ic = 0; ic < itn; ++ic){
         temp = 1.0 / (mconst / (sqrt(temperature) * om11st[ic] * pi * ro * ro));
         hold1 += om11st[ic];
@@ -368,9 +397,6 @@ id= 0;
     mom12st = 0.0;
     mom13st = 0.0;
     mom22st = 0.0;
-	#if defined(__INTEL_COMPILER)
-    #pragma vector aligned
-	#endif
     for (ic = 0; ic < itn; ++ic){
         mom11st += om11st[ic];
         mom12st += om12st[ic];
@@ -383,9 +409,6 @@ id= 0;
     mom13st /= float(itn);
     mom22st /= float(itn);
     sdom11st = 0.0;
-	#if defined(__INTEL_COMPILER)
-    #pragma vector aligned
-	#endif
     for (ic = 0; ic < itn; ++ic){
         hold = mom11st - om11st[ic];
         sdom11st += (hold * hold);
@@ -420,20 +443,13 @@ id= 0;
 	  delete[] om13st;
 	  delete[] om22st;
 
-	  delete[] rng1;
-	  delete[] rng2;
-	  delete[] rng3;
-	  delete[] rng4;
-
-	  delete[] temp_vec;
-	  delete[] temp1_vec;
-	  delete[] v_vec;
-	  delete[] b_vec;
-	  delete[] b2max_vec;
+	  delete[] ang_vec;
+	  delete[] ok_vec;
 	  delete[] temp_vec2;
 	  delete[] temp1_vec2;
 
-    return 0;
+    // 3 = too many trajectories excluded (energy not conserved)
+    return toomanyfail ? 3 : 0;
 
 }
 
