@@ -615,11 +615,10 @@ double gsangHe(const double v,const double x){
     	    	pot = dljpotHe(x,y,z);
 
     	    if(id2 < iymin){
-    	       cout << "trajectory not started - potential too small" << "\n";
-    	       ang = 0.0;
-    	       erat = 1.000;
+    	       // potential too small at every start position (e.g. neutral ion):
+    	       // no deflection. Without this return the loop never ended.
+    	       return 0.0;
     	    }
-				pot = dljpotHe(x,y,z);
     	}while(fabs(pot / e0) < sw1);
     }
 
@@ -851,11 +850,10 @@ double gsangN2(const double v,const double x){
     	   	pot = dljpotN2(x,y,z);
 
     	    if(id2 < iymin){
-    	       cout << "trajectory not started - potential too small" << "\n";
-    	       ang = 0.0;
-    	       erat = 1.000;
+    	       // potential too small at every start position (e.g. neutral ion):
+    	       // no deflection. Without this return the loop never ended.
+    	       return 0.0;
     	    }
-			pot = dljpotN2(x,y,z);
     	}while(fabs(pot / e0) < sw1);
     }
 

@@ -382,7 +382,16 @@ id= 0;
     	     << "%) excluded because they did not conserve energy\n";
     }
 
-    if(!toomanyfail){
+    // No trajectory was deflected (no charge and no L-J parameters): the cross
+    // section would be 0 and the mobility infinite
+    bool nodeflection = true;
+    for (ic = 0; ic < itn; ++ic) if (om11st[ic] > 0.0) nodeflection = false;
+    if (nodeflection && !toomanyfail){
+    	cerr << "Error: no trajectory was deflected by the ion; check the charges in the PQR file "
+    	     << "and the L-J parameters of its elements\n";
+    }
+
+    if(!toomanyfail && !nodeflection){
 //   Calculate running averages
 
     hold1 = 0.0;
@@ -449,7 +458,9 @@ id= 0;
 	  delete[] temp1_vec2;
 
     // 3 = too many trajectories excluded (energy not conserved)
-    return toomanyfail ? 3 : 0;
+    // 5 = no trajectory was deflected (no interaction with the gas)
+    if (toomanyfail) return 3;
+    return nodeflection ? 5 : 0;
 
 }
 

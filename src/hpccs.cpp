@@ -81,7 +81,8 @@ int main (int argc, char **argv){
 
   		  // 0 = success; 1 = b2max search failed; 2 = orientation failed;
   		  // 3 = too many trajectories excluded (energy not conserved);
-  		  // 4 = invalid L-J cutoff (config.in field 9)
+  		  // 4 = invalid L-J cutoff (config.in field 9);
+  		  // 5 = no trajectory was deflected (no interaction with the gas)
   		  if (mobil2() != 0){
   			  cerr << "Error: mobility calculation failed, no result written\n";
   			  delete molecule;
