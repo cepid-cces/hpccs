@@ -115,8 +115,8 @@ int main (int argc, char **argv){
   	//	  cout << "Number of random points (imp) = " << "\t" << imp << "\n";
   	//	  cout << "Total number of points = " << "\t" << itn * inp * imp << "\n";
   		  cout << "\n" << "=================================================" << "\n";
-  		  cout << "===   Zanotto, L. et al. (2017) submitted to  ===" << "\n";
-  		  cout << "===   Journal of Computational Chemistry.     ===" << "\n";
+  		  cout << "===   Zanotto, L. et al. (2018)               ===" << "\n";
+  		  cout << "===   J. Comput. Chem. doi:10.1002/jcc.25199  ===" << "\n";
   		  cout << "=================================================" << "\n";
   		  cout << "coordinate set = " << i << "\n";
   		  cout << "Average (second order) TM mobility = " << "\t" << scientific << mob << "\n";
@@ -135,8 +135,8 @@ int main (int argc, char **argv){
   		 myfile.open ("output.out");
 
   		 myfile << "=================================================" << "\n";
-  		 myfile << "===   Zanotto, L. et al. (2017) submitted to  ===" << "\n";
-  		 myfile << "===   Journal of Computational Chemistry.     ===" << "\n";
+  		 myfile << "===   Zanotto, L. et al. (2018)               ===" << "\n";
+  		 myfile << "===   J. Comput. Chem. doi:10.1002/jcc.25199  ===" << "\n";
   		 myfile << "=================================================" << "\n";
   		 myfile << "coordinate set = " << i << "\n";
   		 myfile << "Parameters: itn = " << itn << ", inp = " << inp << ", imp = " << imp
