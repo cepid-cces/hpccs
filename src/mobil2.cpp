@@ -244,14 +244,23 @@ int mobil2(){
 		// deflection; the values of b^2 are accumulated as in the serial code
 		// (volatile: with -ffast-math the compiler would otherwise turn the sum into
 		// b2 + (k+1) dbst22, which rounds differently from the serial accumulation)
+		// The search stops with an error at the same b limit as the main search above.
+		const double b2limit = maxbst * dbst2;
 		volatile double b2cur = float(found - 5) * dbst2;
 		bool done = false;
 		while (!done){
 			for (int k = 0; k < nbatch; k++){ b2cur = b2cur + dbst22; bB2[k] = b2cur; }
 			#pragma omp parallel for schedule(dynamic, 1)
 			for (int k = 0; k < nbatch; k++) bAng[k] = 1.0 - cos(scatter(v, ro * sqrt(bB2[k])));
-			for (int k = 0; k < nbatch; k++)
+			for (int k = 0; k < nbatch; k++){
 				if (!(bAng[k] > cmin)){ b2max[ig] = bB2[k]; done = true; break; }
+				if (bB2[k] >= b2limit){
+					cerr << "Error: b2max refinement did not converge for velocity point " << (ig + 1)
+					     << " of " << inp << ": the gas is still deflected at b = "
+					     << ro * sqrt(bB2[k]) * 1.0e10 << " A (limit of the search)\n";
+					return 1;
+				}
+			}
 		}
 	}
 
