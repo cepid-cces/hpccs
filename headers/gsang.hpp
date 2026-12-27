@@ -11,6 +11,12 @@
  *
  */
 
+/*
+ * Trajectory calculation (see src/gsang.cpp). Item 1.3: the Monte Carlo versions report their
+ * outcome in status, so that mobil2() can repeat or exclude a trajectory; dtscale is the factor
+ * of the time step in a repetition.
+ */
+
 
 #ifndef SRC_HEADERS_GSANG_HPP_
 #define SRC_HEADERS_GSANG_HPP_

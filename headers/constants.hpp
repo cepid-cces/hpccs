@@ -45,7 +45,7 @@ const double dens = xn / xmv;
  *  inwr is the number of integration steps before the program tests
  *  to see if the trajectory is done or lost. Default value: inwr = 1
  *
- *  A failed trajectory is one that does not conserve energy to within 1%.
+ *  Item 1.3: a failed trajectory is one that does not conserve energy to within 1%.
  *  It is repeated up to maxretry times, halving the time step each time;
  *  if it still fails it is excluded from the average.
  *  failwarn: fraction of excluded trajectories above which a warning is printed.

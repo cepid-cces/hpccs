@@ -11,6 +11,12 @@
  *
  */
 
+/*
+ * Mobility and cross section by the trajectory method (see src/mobil2.cpp for the corrections and
+ * for the meaning of the return codes 0 to 5). The results are left in the globals mob, cs and
+ * sdevpc and in the trajectory counters.
+ */
+
 
 #ifndef SRC_HEADERS_MOBIL2_HPP_
 #define SRC_HEADERS_MOBIL2_HPP_

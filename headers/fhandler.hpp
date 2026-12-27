@@ -11,6 +11,11 @@
  *
  */
 
+/*
+ * Input files: config/config.in, the L-J parameter table and the PQR file (see src/fhandler.cpp,
+ * items 1.5, 1.6 and 1.7).
+ */
+
 #include <headers/molecule.hpp>
 #include <sys/stat.h>
 #include <unistd.h>

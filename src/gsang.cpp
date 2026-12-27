@@ -11,6 +11,28 @@
  *
  */
 
+/*
+ * Classical trajectory of one gas atom or molecule; returns the scattering angle. There are two
+ * versions for each gas:
+ * - with rnt, rnp, rng: random orientation, used by the Monte Carlo integration;
+ * - with only v and x: molecule oriented along x, used by the b2max search.
+ *
+ * Corrections in this file (item numbers: see readthedocs/corrections.rst):
+ * - Item 1.2: the search for the start position uses the real extent of the molecule along y
+ *   (ymin, ymax) in the orientation of the trajectory. Before, both were 0 in the Monte Carlo
+ *   versions, and trajectories that would hit an elongated molecule were given up.
+ * - Item 1.3: a trajectory that does not conserve energy within 1 % is reported in status, and
+ *   mobil2() repeats it with a smaller time step (dtscale) or excludes it. Before, its angle
+ *   entered the average.
+ * - Item 1.4: at the step limit the angle pi/2 is accepted only if energy is conserved.
+ * - Items 1.3 and 1.4 apply to the Monte Carlo versions; the b2max versions keep the original
+ *   behavior (pi/2 at the step limit, no repetition).
+ * - Zero-charge ions: the b2max versions return 0 when the potential is too small at every start
+ *   position. Before, the loop never ended and kept printing the same message.
+ * - Items P3-B and P8: the molecule is not rotated (see molframe.hpp) and the state of the
+ *   integrator is local, so trajectories can run in parallel.
+ */
+
 #include <headers/constants.hpp>
 #include <headers/globals.hpp>
 #include <headers/diffeq_deriv.hpp>
@@ -82,6 +104,7 @@ double gsangHe(double v,double x, double rnt, double rnp, double rng, unsigned i
 	    ymin = 0.0;
 	    ymax = 0.0;
 
+	    // Item 1.2: extent of the molecule along y in this orientation (it was fixed at 0).
 	    // lab y of each atom: row 1 of F applied to the molecule-frame coordinates
 	    for (unsigned int i = 0; i < totalAtoms; i++){
 			const double fyi = F.R[1][0] * molecule->ox[i] + F.R[1][1] * molecule->oy[i] + F.R[1][2] * molecule->oz[i];
@@ -326,6 +349,7 @@ double gsangN2(double v,double x,double rnt, double rnp, double rng, unsigned in
 	    z = 0.0;
 	    ymin = 0.0;
 	    ymax = 0.0;
+	    // Item 1.2: extent of the molecule along y in this orientation (it was fixed at 0).
 	    // lab y of each atom: row 1 of F applied to the molecule-frame coordinates
 		for (unsigned int i = 0; i < totalAtoms; i++){
 			const double fyi = F.R[1][0] * molecule->ox[i] + F.R[1][1] * molecule->oy[i] + F.R[1][2] * molecule->oz[i];

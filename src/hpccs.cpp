@@ -11,6 +11,21 @@
  *
  */
 
+/*
+ * Main program: reads the input, sets the constants of the gas, runs mobil2() and writes the
+ * results to the screen and to output.out.
+ *
+ * Corrections in this file (item numbers: see readthedocs/corrections.rst):
+ * - Item 1.1: m1 (gas mass) and dipol are set after fcoordinates() has read config.in. Before,
+ *   gas was still 0 at this point and the He values were always used, so the mobility in N2
+ *   was calculated with the mass of He. A gas other than 1 or 2 is now an error.
+ * - Items 1.8 and 1.10: the return code of mobil2() is checked. When it fails, no result is
+ *   printed and output.out is not written.
+ * - Items 1.3 and 1.4: the counters of lost, repeated, step-limit and not-started trajectories
+ *   are reported separately.
+ * - Item 1.7: the parameters used in the calculation are written to output.out.
+ */
+
 #include <fstream>
 #include <headers/globals.hpp>
 #include <headers/constants.hpp>
@@ -21,8 +36,7 @@
 #include <omp.h>
 #include <cmath>
 using namespace std;
-//Paramenter 1 -> Trajectorie Number
-//Parameter 2 -> File name
+// Usage: hpccs file.pqr (run from the repository root: config/ is read with a relative path)
 int main (int argc, char **argv){
 
 	double start = omp_get_wtime();
@@ -31,14 +45,10 @@ int main (int argc, char **argv){
 
 	samples = 1;
 
-	// Constant for ion-induced dipole potential
-	// Mass of helium atom = 4.0026d0
-	// Polarizability of helium = 0.204956d-30 m3
-	// xeo is permitivity of vacuum, 8.854187817d-12 F.m-1
-
-	
 	/*
-	 * Call the fhandler to Fill the atoms list
+	 * Read config.in, the L-J table and the PQR file, and fill the list of atoms (mass, L-J
+	 * parameters, charge and coordinates). This must come before the constants below, which
+	 * depend on the gas (item 1.1).
 	 */
 	status = fcoordinates(argv[1]);
 
@@ -49,6 +59,10 @@ int main (int argc, char **argv){
 		return 1;
 	}
 
+	// Item 1.1: constants of the gas, set only now that gas has been read.
+	// dipol: ion-induced dipole constant, from the polarizability of the gas (He 0.204956e-30 m3,
+	// N2 1.641e-30 m3; the N2 potential uses its own value, N2_DIPOLZZ in potentialN2.cpp).
+	// m1: mass of the gas in u.
 	if (gas == 1){
 		dipol = (0.204956e-30 / (2.0 * 4.0 * pi * xeo)) * (xe * xe);
 		// Mass constants
@@ -63,13 +77,7 @@ int main (int argc, char **argv){
 		return 1;
 	}
 
-		/*
-		 * Read the user input PQR file and populate
-		 * the Atom list with the right values
-		 * for Mass] Sigma] Epsilon] Charge] x] y] z.
-		 *
-		 */
-
+	// Mobility constant and reduced mass (kg), with the masses of the gas (m1) and the ion (m2)
 	mconst = sqrt(18.0 * pi) / 16.0;
 	mconst *= sqrt(xn * 1.0e3) * sqrt((1.0 / m1) + (1.0 / m2));
 	mconst *= xe / sqrt(xk);

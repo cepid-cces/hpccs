@@ -11,6 +11,23 @@
  *
  */
 
+/*
+ * Input: config/config.in (readConfig), the table of L-J parameters of the gas and the PQR file
+ * (fcoordinates).
+ *
+ * Corrections in this file (item numbers: see readthedocs/corrections.rst):
+ * - Item 1.5: the PQR fields x y z charge radius are read from the end of the line, so the chain
+ *   ID and the insertion code are optional. Before, a chain letter made the read fail and the
+ *   atom kept the coordinates of the previous line, without any message. HETATM records are
+ *   read, only the first model is used, and an invalid line stops the program with its number.
+ * - Item 1.6: the element is identified by 4 ordered rules (identifyElement), so that ions and
+ *   metals (Na, Cl, Zn, Fe, Ca) are no longer read as N, C, Z, F and C. An element that is not
+ *   in the table is an error; before, the atom was left with uninitialized parameters.
+ * - Item 1.7: config.in is validated and the documented defaults are applied. Only the first
+ *   parameter line counts; before, the last line of the file silently replaced it.
+ * - Item 1.11: elements without L-J parameters (epsilon or sigma = 0) are reported.
+ */
+
 #include <fstream>
 #include <string>
 #include <sstream>
@@ -36,7 +53,7 @@
 using namespace std;
 
 /*
- * One ATOM/HETATM record of the PQR file.
+ * One ATOM/HETATM record of the PQR file (item 1.5).
  */
 struct PQRAtom {
 	std::string name;      // atom name (e.g. CA, OXT, NA)
@@ -53,7 +70,7 @@ static bool toDouble(const std::string &s, double &v){
 }
 
 /*
- * Parses one ATOM/HETATM line of a PQR file.
+ * Parses one ATOM/HETATM line of a PQR file (item 1.5).
  *
  * PQR is whitespace-separated, but the number of fields varies: the chain
  * ID is optional and there may be an insertion code. The last five fields
@@ -201,7 +218,8 @@ static bool parseDoubleStrict(const std::string &s, double &value){
  *   8 N2 model (optional, item 1.9): 0 = MOBCAL (default), 1 = consistent potential with
  *     kT = 500 K, 2 = consistent potential with kT = k * temperature. Only used with gas 2.
  *   9 L-J cutoff in A (optional, item P4): 0 = exact sum over every atom (default); > 0 sums
- *     the L-J terms within this distance (switched off over the last 2 A).
+ *     exactly the atoms within this distance and replaces distant groups of atoms by
+ *     multipoles (octree, see molframe.hpp).
  *
  * Defaults documented in the README, applied when a field is missing or below 1:
  *   conformations 1, itn 10, inp 20, imp 500; ipr 1000 if missing or negative (0 is valid);
@@ -343,9 +361,8 @@ int fcoordinates(const char *filename){
 	m2 = 0.0;
 
 	/*
-	 * Read the AtomsMLJ.csv file and create the
-	 * list of atom with mass and LJ parameters.
-	 *
+	 * The configuration comes first, because the gas chooses the parameter table
+	 * (AtomsMLJHe.csv or AtomsMLJN2.csv).
 	 */
 
 	// item 1.7: validated reading of config/config.in with the documented defaults
@@ -391,7 +408,7 @@ int fcoordinates(const char *filename){
 
 
 	/*
-	 * Read the PQR file once, keeping the ATOM and HETATM records.
+	 * Item 1.5: read the PQR file once, keeping the ATOM and HETATM records.
 	 * Only the first model is used: reading stops at the first ENDMDL or at
 	 * the second MODEL record, and the number of ignored models is reported.
 	 */
@@ -508,7 +525,7 @@ int fcoordinates(const char *filename){
 		cout << " " << it->first << " " << it->second;
 	cout << "\n";
 
-	// Elements without LJ parameters for this gas interact only through their charge
+	// Item 1.11: elements without LJ parameters for this gas interact only through their charge
 	for (std::map<std::string, int>::const_iterator it = elementCount.begin(); it != elementCount.end(); ++it){
 		AtomMLJ &p = atomMLJ[elementIndex[it->first]];
 		if (p.getEpsilon() == 0.0 || p.getSigma() == 0.0){

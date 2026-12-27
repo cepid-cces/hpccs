@@ -11,6 +11,30 @@
  *
  */
 
+/*
+ * Mobility and cross section by the trajectory method (MOBIL2 of MOBCAL): orients the molecule,
+ * finds the largest impact parameter of each velocity (b2max), integrates over velocity, impact
+ * parameter and orientation by Monte Carlo, and calculates the averages.
+ *
+ * Returns 0 = success; 1 = b2max search failed; 2 = orientation failed; 3 = too many
+ * trajectories excluded; 4 = invalid L-J cutoff; 5 = no trajectory was deflected.
+ *
+ * Corrections in this file (item numbers: see readthedocs/corrections.rst):
+ * - Item 1.3: trajectories that do not conserve energy are repeated with a smaller time step and,
+ *   if they still fail, excluded, with their block renormalized. Above failwarn (1 %) there is a
+ *   warning; above failmax (5 %) the calculation stops.
+ * - Item 1.4: step-limit trajectories have their own counter, and failures of the b2max search
+ *   are no longer added to the Monte Carlo ones.
+ * - Item 1.8: the table cosx grows with the molecule and its index is checked before each write.
+ *   Before, cosx[2500] was written one position past the end.
+ * - Item 1.10: a molecule whose farthest atom is exactly on the x axis no longer gives acos(0/0)
+ *   = NaN in the orientation, and a NaN is now detected as a failure.
+ * - Zero-charge ions: if no trajectory is deflected, the result is an error and not CCS = 0.
+ * - The refinement of b2max stops with an error at the same limit of b as the main search;
+ *   before, it had no limit.
+ * - Items P8 and P10: parallel b2max search and counter-based random numbers (see below).
+ */
+
 #include <headers/globals.hpp>
 #include <headers/constants.hpp>
 #include <headers/rotate.hpp>
@@ -53,7 +77,7 @@ int mobil2(){
 
     trajlost = 0;
     total =  itn * inp * imp;
-	// Initialize a Mersenne Twister
+	// Per-velocity (inp) and per-cycle (itn) accumulators
     q1st = new double [inp]();
     q2st = new double [inp]();
     pgst = new double [inp]();
@@ -82,6 +106,7 @@ int mobil2(){
         }
 	}
 
+    // Item 1.10: molecule already aligned with the x axis.
     // Rotation in the zy plane that brings the farthest atom to z = 0.
     // If that atom is already on the x axis (rzy = 0), no rotation is
     // needed: acos(oz/rzy) would be acos(0/0) = NaN and would spread to
@@ -244,7 +269,8 @@ int mobil2(){
 		// deflection; the values of b^2 are accumulated as in the serial code
 		// (volatile: with -ffast-math the compiler would otherwise turn the sum into
 		// b2 + (k+1) dbst22, which rounds differently from the serial accumulation)
-		// The search stops with an error at the same b limit as the main search above.
+		// The refinement stops with an error at the same b limit as the main search above
+		// (before, this loop had no limit).
 		const double b2limit = maxbst * dbst2;
 		volatile double b2cur = float(found - 5) * dbst2;
 		bool done = false;
@@ -379,7 +405,7 @@ id= 0;
 	}
 /* End of Monte Carlo */
 
-    // Fraction of excluded trajectories: warn above failwarn, abort above failmax
+    // Item 1.3: fraction of excluded trajectories: warn above failwarn, abort above failmax
     double failfrac = double(ifailc) / double(total);
     bool toomanyfail = (failfrac > failmax);
     if (toomanyfail){
@@ -391,8 +417,8 @@ id= 0;
     	     << "%) excluded because they did not conserve energy\n";
     }
 
-    // No trajectory was deflected (no charge and no L-J parameters): the cross
-    // section would be 0 and the mobility infinite
+    // Zero-charge ions: no trajectory was deflected (no charge and no L-J parameters), so the
+    // cross section would be 0 and the mobility infinite
     bool nodeflection = true;
     for (ic = 0; ic < itn; ++ic) if (om11st[ic] > 0.0) nodeflection = false;
     if (nodeflection && !toomanyfail){

@@ -11,6 +11,16 @@
  *
  */
 
+/*
+ * Integrator of the equations of motion (diffeq) and their right-hand side (deriv). Each has a
+ * version with the orientation F (Monte Carlo) and one without it (b2max search).
+ *
+ * Corrections in this file (item numbers: see readthedocs/corrections.rst):
+ * - Item P3-B: the orientation F replaces the arrays of rotated coordinates.
+ * - Item P6: the gas is a template parameter, and the parity test of the Runge-Kutta-Gill steps
+ *   is j & 1 instead of pow(-1, j + 1).
+ */
+
 #include <headers/constants.hpp>
 #include <headers/globals.hpp>
 #include <headers/diffeq_deriv.hpp>

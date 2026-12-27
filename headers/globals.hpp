@@ -16,7 +16,7 @@
 #ifndef SRC_HEADERS_GLOBALS_HPP_
 #define SRC_HEADERS_GLOBALS_HPP_
 
-// Mass constants
+// Mass of the ion (u), sum of the masses of its atoms
 extern double m2;
 
 // Mobility constants modified once a long the software
@@ -57,13 +57,11 @@ extern int inp;
 // and orientation in MOBIL2. Default value is 500.
 extern  int imp;
 
-//  Define parameters for POTENT
-//  Number of rotations in average potential calculation. If ipr=0
-//  an unrotated configuration is used. Otherwise ipr random rotations
-//  are employed.
+// Number of rotations in average potential calculation. Read and validated (item 1.7), but not
+// used by the current version.
 extern int ipr;
 
-//Which gas 1 for Helium, 2 - For Nitrogen, 3 - for CO2
+// Which gas: 1 = He, 2 = N2. Any other value is an error (checked in main, item 1.1).
 extern  int gas;
 
 // Item 1.9: how the 3 N2 orientations are combined (config.in field 8, optional).
@@ -76,28 +74,29 @@ extern int n2model;
 extern double n2xkT;
 
 // Item P4: L-J cutoff in A (config.in field 9, optional). 0 = exact sum over every atom (default).
-// With rc > 0 the L-J terms (and the exact N2 site charge terms) are summed within rc, switched
-// off between rc - 2 A and rc; the electric field is always summed over every atom.
+// With rc > 0 every atom closer than rc is summed exactly and distant groups of atoms are
+// replaced by multipoles for the field and the dispersion (octree, see molframe.hpp).
 extern double ljcutoff;
 
-// Constant for ion-induced dipole potential
-// Mass of helium atom = 4.0026d0
-// Polarizability of helium = 0.204956d-30 m3
-// xeo is permitivity of vacuum, 8.854187817d-12 F.m-1
+// Constant of the ion-induced dipole potential, from the polarizability of the gas. Set in main
+// after the gas is read (item 1.1). Used by the He potential only.
 extern  double dipol;
 
-// Mass constants
+// Mass of the gas (u): He 4.0026, N2 28.0134. Set in main after the gas is read (item 1.1).
 extern double m1;
 
+// Monte Carlo trajectories excluded because they did not conserve energy, even after the
+// repetitions with a smaller time step (item 1.3)
 extern  int trajlost;
 
-// Trajectories not started (potential too small at start position)
+// Trajectories not started (potential too small at every start position, item 1.2): they pass
+// far from the molecule and count with angle 0
 extern  int trajnotstarted;
 
-// Trajectories repeated with a smaller time step after an energy failure
+// Trajectories repeated with a smaller time step after an energy failure (item 1.3)
 extern  int trajretried;
 
-// Trajectories that reached the step limit (angle = pi/2)
+// Trajectories that reached the step limit (angle = pi/2, item 1.4)
 extern  int trajsteplimit;
 
 extern double sdevpc;

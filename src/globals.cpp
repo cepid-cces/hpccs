@@ -11,6 +11,10 @@
  *
  */
 
+/*
+ * Definition of the global variables; their meaning is documented in headers/globals.hpp.
+ */
+
 #include <headers/globals.hpp>
 
 // Mass constants
