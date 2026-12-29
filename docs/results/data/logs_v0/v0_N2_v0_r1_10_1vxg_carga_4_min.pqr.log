@@ -1,0 +1,14 @@
+
+=================================================
+===   Zanotto, L. et al. (2017) submitted to  ===
+===   Journal of Computational Chemistry.     ===
+=================================================
+coordinate set = 0
+Average (second order) TM mobility = 	2.584506e-05
+Inverse average (second order) # TM mobility = 	3.869211e+04
+Average TM cross section = 2.073951e+03
+Standard deviation (percent) = 4.489589
+Total number of Trajectories 10000
+Number of lost trajectories  = 154	 = 1.54%
+SummaryProgram -> /src/pqr_files/extra/10_1vxg_carga_4_min.pqr
+Total Time: 2978.43s

@@ -1,0 +1,14 @@
+
+=================================================
+===   Zanotto, L. et al. (2017) submitted to  ===
+===   Journal of Computational Chemistry.     ===
+=================================================
+coordinate set = 0
+Average (second order) TM mobility = 	4.289308e-04
+Inverse average (second order) # TM mobility = 	2.331378e+03
+Average TM cross section = 1.256790e+02
+Standard deviation (percent) = 5.402339
+Total number of Trajectories 10000
+Number of lost trajectories  = 0	 = 0.00%
+SummaryProgram -> /src/pqr_files/extra/12_Sulpiride_02.pqr
+Total Time: 2.27s

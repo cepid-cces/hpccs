@@ -1,0 +1,7 @@
+Parameters (config/config.in): conformations = 1, itn = 10, inp = 20, imp = 50, ipr = 1000, temperature = 298 K, gas = 2
+N2 model = 0 (MOBCAL: weighted average of the 3 orientations, kT = 500 K)
+PQR file: 26736 atoms read (26690 ATOM, 46 HETATM), total charge = -4.0028
+Elements: C 8556 H 13308 N 2360 O 2450 P 2 S 60
+Potential: exact L-J and N2 site charges within rc = 12 A (704 cells, blended from 10 A); beyond rc, N2 quadrupole and L-J expansion; field and far terms by atoms and multipoles (octree, 5813 nodes)
+Error: 3736 of 10000 trajectories (37.36%) did not conserve energy even with a smaller time step; limit is 5%
+Error: mobility calculation failed, no result written

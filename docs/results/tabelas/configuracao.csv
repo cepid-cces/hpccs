@@ -1,0 +1,10 @@
+Campo,Valor
+Conformações,1
+Ciclos (itn),10
+Pontos de velocidade (inp),20
+Pontos de Monte Carlo (imp),50 (500 nas execuções de precisão)
+"Rotações (ipr, não usado pelo programa)",1000
+Temperatura,298 K
+Modelo de N2,0 (MOBCAL)
+Corte,0 até 100 átomos; 12 Å acima disso
+Trajetórias por cálculo,10.000 (100.000 com imp = 500)

@@ -1,0 +1,22 @@
+Parameters (config/config.in): conformations = 1, itn = 10, inp = 20, imp = 50, ipr = 1000, temperature = 298 K, gas = 2
+N2 model = 0 (MOBCAL: weighted average of the 3 orientations, kT = 500 K)
+PQR file: 32 atoms read (32 ATOM, 0 HETATM), total charge = 1
+Elements: C 14 H 15 O 3
+Potential: exact sum over every atom
+
+=================================================
+===   Zanotto, L. et al. (2017) submitted to  ===
+===   Journal of Computational Chemistry.     ===
+=================================================
+coordinate set = 0
+Average (second order) TM mobility = 	1.180589e-04
+Inverse average (second order) # TM mobility = 	8.470351e+03
+Average TM cross section = 1.816963e+02
+Standard deviation (percent) = 6.658619
+Total number of Trajectories 10000
+Number of lost trajectories  = 0	 = 0.00%
+Number of trajectories not started = 0
+Number of trajectories at step limit (angle = pi/2) = 0
+Number of trajectories repeated with smaller time step = 0
+SummaryProgram -> /src/pqr_files/extra/06_Naproxen.pqr
+Total Time: 0.42s

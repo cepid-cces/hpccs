@@ -1,0 +1,22 @@
+Parameters (config/config.in): conformations = 1, itn = 10, inp = 20, imp = 500, ipr = 1000, temperature = 298 K, gas = 2
+N2 model = 0 (MOBCAL: weighted average of the 3 orientations, kT = 500 K)
+PQR file: 1666 atoms read (1666 ATOM, 0 HETATM), total charge = 2.998
+Elements: C 524 H 843 N 144 O 151 S 4
+Potential: exact L-J and N2 site charges within rc = 12 A (36 cells, blended from 10 A); beyond rc, N2 quadrupole and L-J expansion; field and far terms by atoms and multipoles (octree, 246 nodes)
+
+=================================================
+===   Zanotto, L. et al. (2017) submitted to  ===
+===   Journal of Computational Chemistry.     ===
+=================================================
+coordinate set = 0
+Average (second order) TM mobility = 	1.229274e-05
+Inverse average (second order) # TM mobility = 	8.134881e+04
+Average TM cross section = 1.650000e+03
+Standard deviation (percent) = 1.189972
+Total number of Trajectories 100000
+Number of lost trajectories  = 0	 = 0.00%
+Number of trajectories not started = 0
+Number of trajectories at step limit (angle = pi/2) = 0
+Number of trajectories repeated with smaller time step = 0
+SummaryProgram -> /src/pqr_files/extra/06_1hrc_carga_3_min.pqr
+Total Time: 157.15s

@@ -1,0 +1,5 @@
+Build,He 01_1mlt_carga_3_min,He 20_Reserpine,N2 01_1mlt_carga_3_min,N2 20_Reserpine
+`-O3` (makefile original),"18,62","3,39","755,80","121,50"
+`-O2`,"22,61","4,08",–,"123,13"
+`-O3 -flto` (usado),"18,63","3,42","352,38","58,42"
+"`-O3`, vetores de 512 bits","19,65","3,78",–,"122,56"

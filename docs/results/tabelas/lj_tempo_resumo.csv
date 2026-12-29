@@ -1,0 +1,11 @@
+Gás,Tabela,Moléculas,Tempo com a atual,Tempo com a nova,Mudança no total,Faixa por molécula
+He,IUPAC,56,"3,4 min","3,4 min","+0,6%","0,97x a 1,80x"
+He,UFF,56,"3,4 min","3,5 min","+2,7%","0,97x a 1,81x"
+He,UFFnativo,56,"3,4 min","3,8 min","+10,1%","0,99x a 1,81x"
+He,DREIDING,56,"3,4 min","3,6 min","+4,2%","0,95x a 1,81x"
+He,OpenKIM,31,"6,26 s","24,41 s","+289,6%","2,34x a 4,44x"
+N2,IUPAC,56,"21,7 min","22,1 min","+1,8%","0,98x a 1,14x"
+N2,UFF,56,"21,7 min","21,9 min","+0,9%","0,96x a 1,32x"
+N2,UFFnativo,56,"21,7 min","22,3 min","+3,0%","0,96x a 1,69x"
+N2,DREIDING,56,"21,7 min","21,2 min","-2,1%","0,94x a 1,14x"
+N2,OpenKIM,17,"8,56 s","30,93 s","+261,1%","2,95x a 4,05x"

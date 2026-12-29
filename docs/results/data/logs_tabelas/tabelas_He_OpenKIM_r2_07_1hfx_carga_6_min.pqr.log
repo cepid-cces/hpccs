@@ -1,0 +1,6 @@
+Parameters (config/config.in): conformations = 1, itn = 10, inp = 20, imp = 50, ipr = 1000, temperature = 298 K, gas = 1
+PQR file: 1970 atoms read (1970 ATOM, 0 HETATM), total charge = 6
+Elements: C 628 H 975 N 161 O 197 S 9
+Potential: exact L-J and field for every atom within rc = 12 A (and nearby nodes); farther nodes by multipoles (octree, 557 nodes)
+Error: 677 of 10000 trajectories (6.77%) did not conserve energy even with a smaller time step; limit is 5%
+Error: mobility calculation failed, no result written

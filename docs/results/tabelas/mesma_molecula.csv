@@ -1,0 +1,24 @@
+Molécula,Arquivo,Átomos,Carga,Coordenadas iguais,CCS He,Δ He,CCS N2,Δ N2
+Triclormetiazida,15_Trichlormethiazide_01,29,"1,00",(referência),"92,8",–,"164,4",–
+Triclormetiazida,15_Trichlormethiazide_02,29,"1,00",0 de 29,"92,1","-0,79% ± 0,88 não","161,6","-1,72% ± 0,70 **sim**"
+5-(p-metilfenil)-5-fenil-hidantoína,08_5-p-Methylphenyl-5-phenylhydantoin_01,35,"1,00",(referência),"102,8",–,"170,1",–
+5-(p-metilfenil)-5-fenil-hidantoína,08_5-p-Methylphenyl-5-phenylhydantoin_02,35,"1,00",0 de 35,"103,8","0,90% ± 0,87 não","174,3","2,43% ± 0,70 **sim**"
+Cinchonina,11_Cinchonine_01,45,"1,00",(referência),"109,2",–,"180,5",–
+Cinchonina,11_Cinchonine_02,45,"1,00",0 de 45,"110,7","1,40% ± 0,69 **sim**","183,9","1,85% ± 0,75 **sim**"
+Cinchonina,11_Cinchonine_03,45,"1,00",0 de 45,"108,8","-0,37% ± 0,64 não","179,1","-0,82% ± 0,66 não"
+Sulpirida,12_Sulpiride_01,47,"1,00",(referência),"121,2",–,"191,8",–
+Sulpirida,12_Sulpiride_02,47,"1,00",0 de 47,"126,4","4,24% ± 0,65 **sim**","200,7","4,66% ± 0,67 **sim**"
+Sildenafil,19_Sildenafil_01,64,"1,00",(referência),"146,7",–,"219,3",–
+Sildenafil,19_Sildenafil_02,64,"1,00",0 de 64,"155,8","6,23% ± 0,77 **sim**","233,4","6,44% ± 0,59 **sim**"
+Sildenafil,19_Sildenafil_03,64,"1,00",0 de 64,"155,9","6,28% ± 0,73 **sim**","236,9","8,04% ± 0,52 **sim**"
+Sildenafil,19_Sildenafil_04,64,"1,00",0 de 64,"155,4","5,95% ± 0,75 **sim**","238,3","8,68% ± 0,55 **sim**"
+Citocromo c,01_1hrc_carga_6_min,1671,"5,66",(referência),"1310,3",–,"1636,1",–
+Citocromo c,06_1hrc_carga_3_min,1666,"3,00",0 de 1666,"1327,9","1,35% ± 0,54 **sim**","1650,0","0,85% ± 0,49 não"
+Citocromo c,06_1hrc_carga_5_min,1668,"5,00",0 de 1668,"1329,2","1,45% ± 0,56 **sim**","1665,9","1,82% ± 0,49 **sim**"
+Lisozima,08_1dpx_carga_5_min,1957,"5,00",(referência),"1495,1",–,"1841,6",–
+Lisozima,08_1dpx_carga_6_min,1958,"6,00",1957 de 1958,"1497,0","0,13% ± 0,64 não","1852,5","0,59% ± 0,51 não"
+Lisozima,08_1dpx_carga_8_min,1960,"8,00",1957 de 1960,"1501,7","0,44% ± 0,63 não","1895,7","2,94% ± 0,42 **sim**"
+β-lactoglobulina A,02_2akq_01_carga_7_min,2508,"7,00",(referência),"1760,6 *",–,"2122,1 *",–
+β-lactoglobulina A,02_2akq_02_carga_11_min,5010,"11,00",0 de 5010,"2989,3 *","69,79% ± 2,77 **sim**","3610,6 *","70,14% ± 2,26 **sim**"
+SAP,07_4ayu_carga_22_min,16385,"22,00",(referência),"7437,0 *",–,"8436,2 *",–
+SAP,10_4avt_carga_31_min,32774,"31,00",0 de 32774,"11367,8 *","52,85% ± 1,36 **sim**","12679,8 *","50,30% ± 1,40 **sim**"

@@ -1,0 +1,7 @@
+CPU: Intel(R) Xeon(R) Gold 6354 CPU @ 3.00GHz, 2 soquetes x 18 cores, SMT ligado (72 CPUs lógicas)
+Governador de frequência: performance
+Memória: 503 GiB
+Sistema: Oracle Linux Server 9.9, kernel 6.12.0-209.119.7.3.el9uek.x86_64
+Imagem: hpccs:latest (sha256:d6aabb283c22), Ubuntu 26.04
+Compilador: GCC 16.0.1 20260322 (experimental), CMake 3.31.9
+Commit do HPCCS: 3b86a9b (branch robustness)

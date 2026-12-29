@@ -1,0 +1,21 @@
+Parameters (config/config.in): conformations = 1, itn = 10, inp = 20, imp = 50, ipr = 1000, temperature = 298 K, gas = 1
+PQR file: 1297 atoms read (1297 ATOM, 0 HETATM), total charge = -4.0001
+Elements: C 401 H 653 N 107 O 133 P 1 S 2
+Potential: exact L-J and field for every atom within rc = 12 A (and nearby nodes); farther nodes by multipoles (octree, 197 nodes)
+
+=================================================
+===   Zanotto, L. et al. (2017) submitted to  ===
+===   Journal of Computational Chemistry.     ===
+=================================================
+coordinate set = 0
+Average (second order) TM mobility = 	4.698427e-05
+Inverse average (second order) # TM mobility = 	2.128372e+04
+Average TM cross section = 1.140952e+03
+Standard deviation (percent) = 3.165665
+Total number of Trajectories 10000
+Number of lost trajectories  = 0	 = 0.00%
+Number of trajectories not started = 0
+Number of trajectories at step limit (angle = pi/2) = 0
+Number of trajectories repeated with smaller time step = 0
+SummaryProgram -> /src/pqr_files/extra/22_1pfh_pH7.pqr
+Total Time: 9.41s

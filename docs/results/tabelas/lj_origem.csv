@@ -1,0 +1,7 @@
+Tabela,De onde vêm ε e σ,Para que serve
+**atual**,MOBCAL (He); `mobcal_N2.f` (N2),"Padrão; no He, valores ajustados a CCS medidas"
+**IUPAC**,Iguais aos atuais; só as massas mudam (IUPAC 2024),Isola o efeito de atualizar as massas
+**UFF**,"Campo de força UFF (Rappé 1992) combinado com He (Hirschfelder 1954) ou N2 (TraPPE 2001), regra de Lorentz–Berthelot","Cobre 103 elementos, inclusive metais e halogênios"
+**UFFnativo**,"UFF também para o gás, com a regra do próprio UFF (média geométrica)","Testa a influência da regra de combinação e do gás; em N2 reproduz os valores atuais de Na, Si, P, S e Fe"
+**DREIDING**,"Campo de força DREIDING (Mayo 1990), mesma combinação do UFF","Alternativa para moléculas orgânicas; 25 elementos, sem Mn"
+**OpenKIM**,Modelo universal de Elliott e Akerson (2015),"Só para comparação: descreve ligação química, não o contato íon–gás. **Não usar em produção**"

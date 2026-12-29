@@ -1,0 +1,5 @@
+Build,He 03_3bsz_carga_14_min,He 04_1ubq_carga_4_min,He 20_Reserpine,N2 03_3bsz_carga_14_min,N2 04_1ubq_carga_4_min,N2 20_Reserpine
+padrão (usado),"9,67","2,11","0,65","55,90","16,66","8,37"
+LTO,"9,60","2,11","0,65","55,91","16,69","8,30"
+vetores de 512 bits,"11,64","2,43","0,67","59,61","17,27","9,51"
+vetores de 512 bits + LTO,"11,45","2,39","0,67",–,"17,29","9,48"

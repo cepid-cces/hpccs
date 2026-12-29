@@ -1,0 +1,14 @@
+padrao gas=1 20_Reserpine 1.969967e+02 3.39s 
+o2 gas=1 20_Reserpine 1.969967e+02 4.08s 
+lto gas=1 20_Reserpine 1.969967e+02 3.42s 
+v512 gas=1 20_Reserpine 1.969967e+02 3.78s 
+padrao gas=1 01_1mlt_carga_3_min 6.124488e+02 18.62s 
+o2 gas=1 01_1mlt_carga_3_min 6.124488e+02 22.61s 
+lto gas=1 01_1mlt_carga_3_min 6.124488e+02 18.63s 
+v512 gas=1 01_1mlt_carga_3_min 6.124473e+02 19.65s 
+padrao gas=2 20_Reserpine 2.960722e+02 121.50s 
+o2 gas=2 20_Reserpine 2.960722e+02 123.13s 
+lto gas=2 20_Reserpine 2.960722e+02 58.42s 
+v512 gas=2 20_Reserpine 2.960722e+02 122.56s 
+lto gas=2 01_1mlt_carga_3_min 8.438517e+02 352.38s 
+padrao gas=2 01_1mlt_carga_3_min 8.438516e+02 755.80s 

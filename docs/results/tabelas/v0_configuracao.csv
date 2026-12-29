@@ -1,0 +1,7 @@
+,Versão antiga,Versão atual
+Cores,1,1 a 32
+Build,`-O3 -march=native -mfma -ffast-math -flto`,`-O3 -march=native -mfma -ffast-math`
+Compilador,GCC 16.0.1 (mesma imagem),GCC 16.0.1
+`config.in`,`1 10 20 50 1000 298.0 <gás>`,"o mesmo, mais modelo N2 = 0 e corte"
+Soma do potencial,exata (não existe corte),exata até 100 átomos; corte de 12 Å acima
+Tabelas LJ,as da própria versão antiga,`config/`

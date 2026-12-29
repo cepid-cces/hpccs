@@ -1,0 +1,22 @@
+Parameters (config/config.in): conformations = 1, itn = 10, inp = 20, imp = 500, ipr = 1000, temperature = 298 K, gas = 1
+PQR file: 29 atoms read (29 ATOM, 0 HETATM), total charge = 0.999998
+Elements: C 8 Cl 3 H 9 N 3 O 4 S 2
+Warning: 3 atom(s) of element Cl have no LJ parameters in config/AtomsMLJHe.csv (epsilon or sigma = 0); they interact only through their charge
+Potential: exact sum over every atom
+
+=================================================
+===   Zanotto, L. et al. (2017) submitted to  ===
+===   Journal of Computational Chemistry.     ===
+=================================================
+coordinate set = 0
+Average (second order) TM mobility = 	5.803033e-04
+Inverse average (second order) # TM mobility = 	1.723237e+03
+Average TM cross section = 9.284029e+01
+Standard deviation (percent) = 2.009558
+Total number of Trajectories 100000
+Number of lost trajectories  = 822	 = 0.82%
+Number of trajectories not started = 0
+Number of trajectories at step limit (angle = pi/2) = 0
+Number of trajectories repeated with smaller time step = 835
+SummaryProgram -> /src/pqr_files/extra/15_Trichlormethiazide_01.pqr
+Total Time: 0.36s
